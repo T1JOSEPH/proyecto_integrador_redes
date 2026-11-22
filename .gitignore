@@ -1,0 +1,22 @@
+# Secretos y entorno
+.env
+*.pem
+*.key
+# Bases de datos locales
+*.db
+*.sqlite
+*.sqlite3
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Go
+*.exe
+*.test
+/bin/
+# Editores / sistema
+.idea/
+.vscode/
+.DS_Store
+# Packet Tracer: revisar que no tenga credenciales antes de subir el .pkt/.pkz
