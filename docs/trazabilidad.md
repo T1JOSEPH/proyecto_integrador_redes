@@ -1,0 +1,16 @@
+# Trazabilidad entre materias
+
+Relaciona los requisitos de Seguridad (RF-SEC) con los de Programación (RF-SW, RNF, CU, CP), el código y las pruebas de seguridad (PS).
+
+| Requisito de seguridad | Requisito / caso de uso (Programación) | Prueba (Programación) | Control y código | Prueba de seguridad | Estado |
+|---|---|---|---|---|---|
+| RF-SEC-01 Autenticación | RF-SW-02.1, CU-01 | CP-02, CP-03, CP-22 | C-01 · `auth-service/main.py` (`/login`) | PS-01, PS-02, PS-09 | Aprobada |
+| RF-SEC-02 Permisos por rol | RF-SW-02.7 a 02.9, CU-07 a CU-09 | CP-09, CP-11 | C-02 · `app-go/internal/auth` (`Requerir`) | PS-03, PS-04, PS-10 | Aprobada |
+| RF-SEC-03 Hash con salt | RNF-03 | CP-17, CP-26 | C-03 · Argon2id en `auth-service/main.py` | PS-05 | Aprobada |
+| RF-SEC-04 Sesión válida | RF-SW-02.10, RF-SW-03, CU-10 | CP-13, CP-25, CP-28 | C-04 · `/validate` y `internal/auth` | PS-06, PS-11, PS-12 | Aprobada |
+| RF-SEC-05 Solo participantes | RF-SW-02.5, 02.6, CU-05, CU-06 | CP-07, CP-08 | C-05 · `app-go/internal/conversations` | PS-07 | Aprobada |
+| RF-SEC-06 HTTPS/TLS | RNF-06 | CP-20 | C-06 · sin implementar | Pendiente | Pendiente (Fase 4) |
+| RF-SEC-07 Cuentas desactivadas | RF-SW-02.9, CU-09 | CP-11, CP-27 | C-07 · `auth-service/main.py` | PS-08 | Aprobada |
+| (RF-SEC-03) Respaldos cifrados | RNF-07 | CP-21 | C-08 · sin implementar | Pendiente | Pendiente (Fase 4) |
+
+Informes: `docs/programacion/`, `docs/seguridad/`. Evidencias de ejecución: `tests/security/evidencias/`.

@@ -1,0 +1,20 @@
+! SW-SiteB - Phase 2 configuration reference
+! Credentials redacted. Verify against show running-config.
+
+hostname SW-SiteB
+no ip domain-lookup
+ip domain-name proyecto.local
+enable secret <redacted>
+
+interface vlan 1
+ ip address 10.10.0.133 255.255.255.128
+ no shutdown
+
+ip default-gateway 10.10.0.129
+
+username <usuario> secret <redacted>
+ip ssh version 2
+
+line vty 0 15
+ login local
+ transport input ssh

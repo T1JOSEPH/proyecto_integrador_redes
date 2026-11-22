@@ -1,0 +1,38 @@
+! R-SiteA - Phase 2 configuration reference
+! Credentials redacted. Verify against show running-config.
+
+hostname R-SiteA
+no ip domain-lookup
+ip domain-name proyecto.local
+enable secret <redacted>
+service password-encryption
+banner motd #Acceso solo para personal autorizado#
+
+interface GigabitEthernet0/0
+ description LAN Usuarios Sitio A
+ ip address 10.10.0.1 255.255.255.128
+ no shutdown
+
+interface GigabitEthernet0/1
+ description Enlace a R-SiteB
+ ip address 10.10.1.193 255.255.255.252
+ no shutdown
+
+ip dhcp excluded-address 10.10.0.1 10.10.0.10
+
+ip dhcp pool USUARIOS_A
+ network 10.10.0.0 255.255.255.128
+ default-router 10.10.0.1
+ dns-server <ip-dns>
+
+ip route 10.10.0.128 255.255.255.128 10.10.1.194
+
+username <usuario> secret <redacted>
+ip ssh version 2
+
+line vty 0 4
+ login local
+ transport input ssh
+
+line console 0
+ login local
