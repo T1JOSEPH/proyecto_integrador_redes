@@ -1,0 +1,18 @@
+2026/11/21 22:53:27 Servidor ConectaPyme en :8080
+2026/11/21 22:53:31 EVENTO login status=200 origen=127.0.0.1:44978
+2026/11/21 22:53:31 EVENTO login status=200 origen=127.0.0.1:44982
+2026/11/21 22:53:31 EVENTO login status=200 origen=127.0.0.1:44996
+2026/11/21 22:53:31 EVENTO login status=200 origen=127.0.0.1:45000
+2026/11/21 22:53:31 EVENTO login status=401 origen=127.0.0.1:45014
+2026/11/21 22:53:31 EVENTO acceso_denegado_rol usuario=ana rol=empleado POST /usuarios
+2026/11/21 22:53:31 EVENTO registrar_usuario por=admin status=201
+2026/11/21 22:53:31 EVENTO acceso_denegado_sin_sesion GET /conversaciones/1/mensajes
+2026/11/21 22:53:31 EVENTO acceso_denegado_sin_sesion GET /usuarios
+2026/11/21 22:53:31 EVENTO acceso_denegado_conversacion usuario=luis id=1
+2026/11/21 22:53:32 EVENTO login status=200 origen=127.0.0.1:45126
+2026/11/21 22:53:32 EVENTO desactivar_usuario por=admin objetivo=inactivo status=200
+2026/11/21 22:53:32 EVENTO login status=403 origen=127.0.0.1:45152
+2026/11/21 22:53:32 EVENTO acceso_denegado_sin_sesion GET /usuarios
+2026/11/21 22:53:32 EVENTO registrar_usuario por=admin status=422
+2026/11/21 22:53:32 EVENTO acceso_denegado_rol usuario=admin rol=administrador POST /conversaciones
+2026/11/21 22:53:32 EVENTO acceso_denegado_sin_sesion GET /usuarios

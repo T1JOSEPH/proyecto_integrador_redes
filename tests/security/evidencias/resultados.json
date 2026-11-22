@@ -1,0 +1,98 @@
+[
+ {
+  "id": "PS-01",
+  "req": "RF-SEC-01 / C-01",
+  "accion": "Iniciar sesión con usuario y contraseña correctos",
+  "esperado": "HTTP 200 y se emite una sesión",
+  "obtenido": "HTTP 200 -> {\"token\": \"<token-redactado>\", \"rol\": \"empleado\", \"expira_en\": 1800}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-02",
+  "req": "RF-SEC-01 / C-01",
+  "accion": "Iniciar sesión con contraseña incorrecta",
+  "esperado": "HTTP 401, sin sesión",
+  "obtenido": "HTTP 401 -> {\"detail\": \"Credenciales no válidas\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-03",
+  "req": "RF-SEC-02 / C-02",
+  "accion": "Empleado intenta registrar un usuario nuevo",
+  "esperado": "HTTP 403, operación denegada",
+  "obtenido": "HTTP 403 -> {\"error\": \"No tiene permisos para realizar esta operación\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-04",
+  "req": "RF-SEC-02 / C-02",
+  "accion": "Administrador registra un usuario nuevo",
+  "esperado": "HTTP 201, operación permitida",
+  "obtenido": "HTTP 201 -> {\"usuario\": \"nuevo\", \"rol\": \"empleado\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-05",
+  "req": "RF-SEC-03 / C-03",
+  "accion": "Revisar cómo se almacenan las contraseñas en la base de datos",
+  "esperado": "Solo valores Argon2id, nunca texto plano",
+  "obtenido": "BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$paY7Fp2...; ana: $argon2id$v=19$m=65536,t=3,p=4$cdOpqe2...; luis: $argon2id$v=19$m=65536,t=3,p=4$jiFvsn8...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$/ToORX2...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$fOuW34B.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-06",
+  "req": "RF-SEC-04 / C-04",
+  "accion": "Acceder a una función privada sin sesión o con token falso",
+  "esperado": "HTTP 401 en ambos casos",
+  "obtenido": "sin token: HTTP 401 -> {\"error\": \"Debe iniciar sesión\"} | token falso: HTTP 401 -> {\"error\": \"Debe iniciar sesión\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-07",
+  "req": "RF-SEC-05 / C-05",
+  "accion": "Consultar una conversación de la que el usuario no es participante",
+  "esperado": "Participante HTTP 200; ajeno HTTP 403",
+  "obtenido": "participante (ana): HTTP 200; no participante (luis): HTTP 403 -> {\"error\": \"No tiene acceso a esta conversación\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-08",
+  "req": "RF-SEC-07 / C-07",
+  "accion": "Iniciar sesión con una cuenta desactivada (y reutilizar su sesión anterior)",
+  "esperado": "Ingreso rechazado (403) y sesión previa invalidada",
+  "obtenido": "antes de desactivar login=200; desactivar: HTTP 200 -> {\"usuario\": \"inactivo\", \"activo\": false}; login posterior: HTTP 403 -> {\"detail\": \"No fue posible iniciar sesión\"}; sesión previa: HTTP 401",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-09",
+  "req": "Política de contraseñas (complementa RF-SEC-01)",
+  "accion": "Registrar usuario con contraseña débil (12345)",
+  "esperado": "HTTP 422, registro rechazado",
+  "obtenido": "HTTP 422 -> {\"detail\": \"La contraseña debe tener 8+ caracteres con letras y números\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-10",
+  "req": "RF-SEC-02 / C-02 (matriz 4.4)",
+  "accion": "Administrador intenta crear una conversación (restringido en la matriz)",
+  "esperado": "HTTP 403",
+  "obtenido": "HTTP 403 -> {\"error\": \"No tiene permisos para realizar esta operación\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-11",
+  "req": "RF-SEC-04 / C-04",
+  "accion": "Usar una sesión vencida",
+  "esperado": "HTTP 401, solicitar nuevo ingreso",
+  "obtenido": "se forzó el vencimiento de la sesión en la BD de prueba; HTTP 401 -> {\"error\": \"Debe iniciar sesión\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-12",
+  "req": "Disponibilidad de FastAPI (Prog. Fase 3, CP-28)",
+  "accion": "Iniciar sesión con el servicio FastAPI detenido",
+  "esperado": "HTTP 503, no se permite el ingreso (falla cerrada)",
+  "obtenido": "HTTP 503 -> {\"error\": \"Servicio de autenticación no disponible\"}",
+  "estado": "Aprobada"
+ }
+]

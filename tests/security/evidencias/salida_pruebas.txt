@@ -1,0 +1,77 @@
+======================================================================
+EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-21 22:53:31
+======================================================================
+
+[PS-01] Iniciar sesión con usuario y contraseña correctos
+    Requisito/Control: RF-SEC-01 / C-01
+    Resultado esperado: HTTP 200 y se emite una sesión
+    Resultado obtenido: HTTP 200 -> {"token": "<token-redactado>", "rol": "empleado", "expira_en": 1800}
+    Estado: APROBADA
+
+[PS-02] Iniciar sesión con contraseña incorrecta
+    Requisito/Control: RF-SEC-01 / C-01
+    Resultado esperado: HTTP 401, sin sesión
+    Resultado obtenido: HTTP 401 -> {"detail": "Credenciales no válidas"}
+    Estado: APROBADA
+
+[PS-03] Empleado intenta registrar un usuario nuevo
+    Requisito/Control: RF-SEC-02 / C-02
+    Resultado esperado: HTTP 403, operación denegada
+    Resultado obtenido: HTTP 403 -> {"error": "No tiene permisos para realizar esta operación"}
+    Estado: APROBADA
+
+[PS-04] Administrador registra un usuario nuevo
+    Requisito/Control: RF-SEC-02 / C-02
+    Resultado esperado: HTTP 201, operación permitida
+    Resultado obtenido: HTTP 201 -> {"usuario": "nuevo", "rol": "empleado"}
+    Estado: APROBADA
+
+[PS-05] Revisar cómo se almacenan las contraseñas en la base de datos
+    Requisito/Control: RF-SEC-03 / C-03
+    Resultado esperado: Solo valores Argon2id, nunca texto plano
+    Resultado obtenido: BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$paY7Fp2...; ana: $argon2id$v=19$m=65536,t=3,p=4$cdOpqe2...; luis: $argon2id$v=19$m=65536,t=3,p=4$jiFvsn8...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$/ToORX2...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$fOuW34B.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True
+    Estado: APROBADA
+
+[PS-06] Acceder a una función privada sin sesión o con token falso
+    Requisito/Control: RF-SEC-04 / C-04
+    Resultado esperado: HTTP 401 en ambos casos
+    Resultado obtenido: sin token: HTTP 401 -> {"error": "Debe iniciar sesión"} | token falso: HTTP 401 -> {"error": "Debe iniciar sesión"}
+    Estado: APROBADA
+
+[PS-07] Consultar una conversación de la que el usuario no es participante
+    Requisito/Control: RF-SEC-05 / C-05
+    Resultado esperado: Participante HTTP 200; ajeno HTTP 403
+    Resultado obtenido: participante (ana): HTTP 200; no participante (luis): HTTP 403 -> {"error": "No tiene acceso a esta conversación"}
+    Estado: APROBADA
+
+[PS-08] Iniciar sesión con una cuenta desactivada (y reutilizar su sesión anterior)
+    Requisito/Control: RF-SEC-07 / C-07
+    Resultado esperado: Ingreso rechazado (403) y sesión previa invalidada
+    Resultado obtenido: antes de desactivar login=200; desactivar: HTTP 200 -> {"usuario": "inactivo", "activo": false}; login posterior: HTTP 403 -> {"detail": "No fue posible iniciar sesión"}; sesión previa: HTTP 401
+    Estado: APROBADA
+
+[PS-09] Registrar usuario con contraseña débil (12345)
+    Requisito/Control: Política de contraseñas (complementa RF-SEC-01)
+    Resultado esperado: HTTP 422, registro rechazado
+    Resultado obtenido: HTTP 422 -> {"detail": "La contraseña debe tener 8+ caracteres con letras y números"}
+    Estado: APROBADA
+
+[PS-10] Administrador intenta crear una conversación (restringido en la matriz)
+    Requisito/Control: RF-SEC-02 / C-02 (matriz 4.4)
+    Resultado esperado: HTTP 403
+    Resultado obtenido: HTTP 403 -> {"error": "No tiene permisos para realizar esta operación"}
+    Estado: APROBADA
+
+[PS-11] Usar una sesión vencida
+    Requisito/Control: RF-SEC-04 / C-04
+    Resultado esperado: HTTP 401, solicitar nuevo ingreso
+    Resultado obtenido: se forzó el vencimiento de la sesión en la BD de prueba; HTTP 401 -> {"error": "Debe iniciar sesión"}
+    Estado: APROBADA
+
+[PS-12] Iniciar sesión con el servicio FastAPI detenido
+    Requisito/Control: Disponibilidad de FastAPI (Prog. Fase 3, CP-28)
+    Resultado esperado: HTTP 503, no se permite el ingreso (falla cerrada)
+    Resultado obtenido: HTTP 503 -> {"error": "Servicio de autenticación no disponible"}
+    Estado: APROBADA
+
+RESUMEN: PS-01=Aprobada, PS-02=Aprobada, PS-03=Aprobada, PS-04=Aprobada, PS-05=Aprobada, PS-06=Aprobada, PS-07=Aprobada, PS-08=Aprobada, PS-09=Aprobada, PS-10=Aprobada, PS-11=Aprobada, PS-12=Aprobada
