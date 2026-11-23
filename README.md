@@ -62,10 +62,14 @@ La ejecución guarda la salida en `tests/security/evidencias/`. Resultado de la 
 
 ## Documentación
 
-- Programación: `docs/programacion/` (Fase 2: requisitos y casos de uso; Fase 3: diseño)
+- Programación: `docs/programacion/` (Fase 1: contexto y selección; Fase 2: requisitos y casos de uso; Fase 3: diseño)
 - Seguridad: `docs/seguridad/` (Fase 2: diseño de seguridad; Fase 3: implementación y pruebas)
 - Redes: `docs/redes/` (Fase 1: propuesta; Fase 2: prototipo en Packet Tracer; cronograma)
 - Trazabilidad entre las tres materias: [`docs/trazabilidad.md`](docs/trazabilidad.md)
+
+## Tareas y licencia
+
+El avance por tareas está en [`TASKS.md`](TASKS.md). El código se publica bajo licencia MIT (ver [`LICENSE`](LICENSE)), según la propuesta de la Fase 1; el equipo y el docente deben confirmarla.
 
 ## Seguridad del repositorio
 
