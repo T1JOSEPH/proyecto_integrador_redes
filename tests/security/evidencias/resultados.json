@@ -36,7 +36,7 @@
   "req": "RF-SEC-03 / C-03",
   "accion": "Revisar cómo se almacenan las contraseñas en la base de datos",
   "esperado": "Solo valores Argon2id, nunca texto plano",
-  "obtenido": "BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$Y+JsJ0C...; ana: $argon2id$v=19$m=65536,t=3,p=4$I4W9wu9...; luis: $argon2id$v=19$m=65536,t=3,p=4$PhrzG1K...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$JuFqGVG...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$aNIYlYt.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True",
+  "obtenido": "BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$14incmF...; ana: $argon2id$v=19$m=65536,t=3,p=4$Ci3qW12...; luis: $argon2id$v=19$m=65536,t=3,p=4$zafpF4M...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$XwlAroU...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$ofD0k4x.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True",
   "estado": "Aprobada"
  },
  {
@@ -89,6 +89,22 @@
  },
  {
   "id": "PS-12",
+  "req": "RF-SEC-01, RF-SEC-04, RF-SEC-05 / C-01, C-04, C-05 (flujo permitido)",
+  "accion": "Empleado con sesión válida consulta usuarios, crea una conversación y envía un mensaje que su destinatario recibe",
+  "esperado": "Todas las operaciones permitidas (200/201) y el mensaje llega al destinatario",
+  "obtenido": "consultar usuarios: HTTP 200 (5 cuentas); crear conversación: HTTP 201; enviar mensaje: HTTP 201; el destinatario (luis) lee la conversación: HTTP 200 con 1 mensaje(s)",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-13",
+  "req": "RF-SEC-04 / C-04 (CU-10)",
+  "accion": "Cerrar sesión y volver a usar el mismo token",
+  "esperado": "Antes 200; después del cierre HTTP 401",
+  "obtenido": "con sesión: HTTP 200; cerrar sesión: HTTP 200; reutilizar el mismo token: HTTP 401 -> {\"error\": \"Debe iniciar sesión\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-14",
   "req": "Validación de entradas / consultas parametrizadas (complementa RF-SEC-01)",
   "accion": "Intentar inyección SQL (' OR '1'='1) en el inicio de sesión",
   "esperado": "HTTP 401, sin errores internos y sin acceso",
@@ -96,7 +112,7 @@
   "estado": "Aprobada"
  },
  {
-  "id": "PS-13",
+  "id": "PS-15",
   "req": "Límite de tamaño de solicitud (medida complementaria)",
   "accion": "Enviar una solicitud de login de 20 KB",
   "esperado": "La solicitud se rechaza (HTTP 4xx)",
@@ -104,7 +120,7 @@
   "estado": "Aprobada"
  },
  {
-  "id": "PS-14",
+  "id": "PS-16",
   "req": "Disponibilidad de FastAPI (Prog. Fase 3, CP-28)",
   "accion": "Iniciar sesión con el servicio FastAPI detenido",
   "esperado": "HTTP 503, no se permite el ingreso (falla cerrada)",
@@ -112,7 +128,7 @@
   "estado": "Aprobada"
  },
  {
-  "id": "PS-15",
+  "id": "PS-17",
   "req": "Protección de secretos de configuración (complementa C-03)",
   "accion": "Iniciar FastAPI y el servidor Go sin la variable AUTH_SERVICE_KEY",
   "esperado": "Ninguno de los dos inicia",
