@@ -1,6 +1,6 @@
 """Servicio de autenticación ConectaPyme (FastAPI).
 Controles: C-01 validación de credenciales, C-03 Argon2id + salt, C-04 sesiones,
-C-07 bloqueo de cuentas desactivadas. Los secretos salen de variables de entorno."""
+C-07 bloqueo de cuentas desactivadas, bloqueo temporal por intentos fallidos. Los secretos salen de variables de entorno."""
 import hashlib, os, secrets, sqlite3, time
 from typing import Optional
 from argon2 import PasswordHasher
@@ -11,6 +11,8 @@ from pydantic import BaseModel
 DB_PATH = os.environ.get("AUTH_DB", "auth.db")
 SERVICE_KEY = os.environ.get("AUTH_SERVICE_KEY")          # secreto compartido con el servidor Go
 SESSION_TTL = int(os.environ.get("SESSION_TTL_SECONDS", "1800"))
+MAX_FAILED = int(os.environ.get("MAX_FAILED", "5"))            # intentos fallidos antes de bloquear
+LOCKOUT_SECONDS = int(os.environ.get("LOCKOUT_SECONDS", "300"))  # duración del bloqueo temporal
 if not SERVICE_KEY:
     raise RuntimeError("Falta AUTH_SERVICE_KEY: el servicio no inicia sin secretos")
 
@@ -30,6 +32,8 @@ def init():
             activo INTEGER NOT NULL DEFAULT 1)""")
         c.execute("""CREATE TABLE IF NOT EXISTS sesiones(
             token_hash TEXT PRIMARY KEY, usuario TEXT NOT NULL, expira REAL NOT NULL)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS intentos(
+            usuario TEXT PRIMARY KEY, fallos INTEGER NOT NULL DEFAULT 0, bloqueado_hasta REAL NOT NULL DEFAULT 0)""")
 init()
 
 class Credenciales(BaseModel):
@@ -38,6 +42,10 @@ class Credenciales(BaseModel):
 
 class NuevoUsuario(Credenciales):
     rol: str
+
+class CambioUsuario(BaseModel):
+    rol: Optional[str] = None
+    password: Optional[str] = None
 
 def exigir_servicio(key: Optional[str]):
     if not key or not secrets.compare_digest(key, SERVICE_KEY):
@@ -80,22 +88,61 @@ def desactivar(usuario: str, x_service_key: Optional[str] = Header(None)):
         raise HTTPException(404, "Usuario no existe")
     return {"usuario": usuario, "activo": False}
 
+def registrar_fallo(usuario: str):
+    """Cuenta un intento fallido y bloquea temporalmente al llegar al límite (se confirma antes de responder 401)."""
+    with db() as c:
+        r = c.execute("SELECT fallos FROM intentos WHERE usuario=?", (usuario,)).fetchone()
+        fallos = (r["fallos"] if r else 0) + 1
+        bloqueo = time.time() + LOCKOUT_SECONDS if fallos >= MAX_FAILED else 0
+        if bloqueo:
+            fallos = 0
+        c.execute("INSERT INTO intentos VALUES(?,?,?) ON CONFLICT(usuario) DO UPDATE SET fallos=?, bloqueado_hasta=?",
+                  (usuario, fallos, bloqueo, fallos, bloqueo))
+
 @app.post("/login")
 def login(cred: Credenciales):
     with db() as c:
+        b = c.execute("SELECT bloqueado_hasta FROM intentos WHERE usuario=?", (cred.usuario,)).fetchone()
+    if b and b["bloqueado_hasta"] > time.time():  # bloqueo aplicado también a usuarios inexistentes (no enumera)
+        raise HTTPException(429, "Demasiados intentos fallidos. Intente de nuevo más tarde")
+    with db() as c:
         r = c.execute("SELECT * FROM usuarios WHERE usuario=?", (cred.usuario,)).fetchone()
-        try:
-            if not r:
-                ph.verify(ph.hash("relleno-tiempo-constante"), cred.password)  # evita enumerar usuarios por tiempo
-                raise VerifyMismatchError()
-            ph.verify(r["password_hash"], cred.password)
-        except (VerifyMismatchError, InvalidHashError):
-            raise HTTPException(401, "Credenciales no válidas")
-        if not r["activo"]:
-            raise HTTPException(403, "No fue posible iniciar sesión")
-        token = secrets.token_urlsafe(32)
+    try:
+        if not r:
+            ph.verify(ph.hash("relleno-tiempo-constante"), cred.password)  # evita enumerar usuarios por tiempo
+            raise VerifyMismatchError()
+        ph.verify(r["password_hash"], cred.password)
+    except (VerifyMismatchError, InvalidHashError):
+        registrar_fallo(cred.usuario)
+        raise HTTPException(401, "Credenciales no válidas")
+    if not r["activo"]:
+        raise HTTPException(403, "No fue posible iniciar sesión")
+    token = secrets.token_urlsafe(32)
+    with db() as c:
+        c.execute("DELETE FROM intentos WHERE usuario=?", (r["usuario"],))
         c.execute("INSERT INTO sesiones VALUES(?,?,?)", (th(token), r["usuario"], time.time() + SESSION_TTL))
     return {"token": token, "rol": r["rol"], "expira_en": SESSION_TTL}
+
+@app.patch("/usuarios/{usuario}")
+def modificar(usuario: str, cambio: CambioUsuario, x_service_key: Optional[str] = Header(None)):
+    """Modificar usuario (RF-SW de administración): rol y/o contraseña. Un cambio de contraseña cierra sus sesiones."""
+    exigir_servicio(x_service_key)
+    if cambio.rol is None and cambio.password is None:
+        raise HTTPException(422, "Nada que modificar")
+    if cambio.rol is not None and cambio.rol not in ("empleado", "administrador"):
+        raise HTTPException(422, "Rol inválido")
+    if cambio.password is not None and not password_valida(cambio.password):
+        raise HTTPException(422, "La contraseña debe tener 8+ caracteres con letras y números")
+    with db() as c:
+        if not c.execute("SELECT 1 FROM usuarios WHERE usuario=?", (usuario,)).fetchone():
+            raise HTTPException(404, "Usuario no existe")
+        if cambio.rol is not None:
+            c.execute("UPDATE usuarios SET rol=? WHERE usuario=?", (cambio.rol, usuario))
+        if cambio.password is not None:
+            c.execute("UPDATE usuarios SET password_hash=? WHERE usuario=?", (ph.hash(cambio.password), usuario))
+            c.execute("DELETE FROM sesiones WHERE usuario=?", (usuario,))
+            c.execute("DELETE FROM intentos WHERE usuario=?", (usuario,))
+    return {"usuario": usuario, "modificado": True}
 
 @app.get("/validate")
 def validate(authorization: Optional[str] = Header(None)):

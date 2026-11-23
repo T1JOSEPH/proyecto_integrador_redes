@@ -13,8 +13,8 @@ Proyecto Integrador de la Universidad Internacional del Ecuador (UIDE), que reú
 |---|---|
 | Autenticación (FastAPI): login, Argon2id, sesiones, cuentas desactivadas | Implementada y probada |
 | Servidor Go: validación de sesión, roles (RBAC), conversaciones con control de participantes | Implementado y probado (prototipo de la Fase 3 de Seguridad) |
-| Cliente Go, modificar usuarios, persistencia (paquete `storage`) | Pendiente (Programación, semanas 12 a 14) |
-| HTTPS/TLS, cifrado de mensajes y respaldos | Pendiente (Seguridad, Fase 4) |
+| HTTPS/TLS (C-06), mensajes cifrados en reposo con AES-256-GCM y respaldos (C-08), bloqueo por intentos fallidos, límite de peticiones, modificar usuarios | Implementado y probado (PS-18 a PS-23). Certificado de prueba autofirmado; en producción se necesita una CA real y gestión de claves |
+| Cliente Go (consola) y base de datos real en lugar del archivo cifrado | Pendiente (Programación, semanas 12 a 14) |
 | Red: direccionamiento VLSM, DHCP, rutas estáticas, SSH | Hecho en simulación (Packet Tracer) |
 | Red: VLAN, OSPF, NAT, firewall, OpenWrt | Pendiente |
 
@@ -34,7 +34,7 @@ research/          Análisis estadístico y sociotécnico (pendiente)
 
 ## Cómo ejecutarlo
 
-Requisitos: Go 1.24+, Python 3.11+.
+Requisitos: Go 1.24+, Python 3.11+ y openssl (las pruebas generan un certificado TLS temporal).
 
 ```bash
 # 1. Servicio de autenticación
@@ -55,10 +55,10 @@ Para crear la primera cuenta de administrador se llama a `POST /usuarios` del se
 
 ```bash
 cd app-go && go test ./...           # pruebas unitarias (conversaciones y mensajes)
-python tests/security/run_pruebas.py # 17 pruebas de seguridad contra el sistema real
+python tests/security/run_pruebas.py # 23 pruebas de seguridad contra el sistema real
 ```
 
-La ejecución guarda la salida en `tests/security/evidencias/`. Resultado de la última ejecución: **17 de 17 aprobadas**.
+La ejecución guarda la salida en `tests/security/evidencias/`. Resultado de la última ejecución: **23 de 23 aprobadas**.
 
 ## Documentación
 

@@ -1,5 +1,5 @@
 ======================================================================
-EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-22 22:31:35
+EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-22 22:46:29
 ======================================================================
 
 [PS-01] Iniciar sesión con usuario y contraseña correctos
@@ -29,7 +29,7 @@ EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-22 22:31:35
 [PS-05] Revisar cómo se almacenan las contraseñas en la base de datos
     Requisito/Control: RF-SEC-03 / C-03
     Resultado esperado: Solo valores Argon2id, nunca texto plano
-    Resultado obtenido: BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$14incmF...; ana: $argon2id$v=19$m=65536,t=3,p=4$Ci3qW12...; luis: $argon2id$v=19$m=65536,t=3,p=4$zafpF4M...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$XwlAroU...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$ofD0k4x.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True
+    Resultado obtenido: BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$cgVaC/m...; ana: $argon2id$v=19$m=65536,t=3,p=4$RbM7swa...; luis: $argon2id$v=19$m=65536,t=3,p=4$6sOXvRr...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$Ij4wv3K...; bloq: $argon2id$v=19$m=65536,t=3,p=4$PZjqFjN...; temporal: $argon2id$v=19$m=65536,t=3,p=4$F0XjHKz...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$IqelXit.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True
     Estado: APROBADA
 
 [PS-06] Acceder a una función privada sin sesión o con token falso
@@ -71,7 +71,7 @@ EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-22 22:31:35
 [PS-12] Empleado con sesión válida consulta usuarios, crea una conversación y envía un mensaje que su destinatario recibe
     Requisito/Control: RF-SEC-01, RF-SEC-04, RF-SEC-05 / C-01, C-04, C-05 (flujo permitido)
     Resultado esperado: Todas las operaciones permitidas (200/201) y el mensaje llega al destinatario
-    Resultado obtenido: consultar usuarios: HTTP 200 (5 cuentas); crear conversación: HTTP 201; enviar mensaje: HTTP 201; el destinatario (luis) lee la conversación: HTTP 200 con 1 mensaje(s)
+    Resultado obtenido: consultar usuarios: HTTP 200 (7 cuentas); crear conversación: HTTP 201; enviar mensaje: HTTP 201; el destinatario (luis) lee la conversación: HTTP 200 con 1 mensaje(s)
     Estado: APROBADA
 
 [PS-13] Cerrar sesión y volver a usar el mismo token
@@ -104,4 +104,40 @@ EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-22 22:31:35
     Resultado obtenido: FastAPI sin secreto: código de salida 1 ("RuntimeError: Falta AUTH_SERVICE_KEY: el servicio no inicia sin secretos"); servidor Go sin secreto: código de salida 1 ("Falta AUTH_SERVICE_KEY: el servidor no inicia sin secretos")
     Estado: APROBADA
 
-RESUMEN: PS-01=Aprobada, PS-02=Aprobada, PS-03=Aprobada, PS-04=Aprobada, PS-05=Aprobada, PS-06=Aprobada, PS-07=Aprobada, PS-08=Aprobada, PS-09=Aprobada, PS-10=Aprobada, PS-11=Aprobada, PS-12=Aprobada, PS-13=Aprobada, PS-14=Aprobada, PS-15=Aprobada, PS-16=Aprobada, PS-17=Aprobada
+[PS-18] Verificar que el tráfico exige TLS 1.2+, rechaza HTTP plano y que Go valida el certificado de FastAPI
+    Requisito/Control: RF-SEC-06 / C-06 (HTTPS/TLS)
+    Resultado esperado: TLS 1.2/1.3 activo; HTTP plano y TLS antiguo rechazados; certificado no confiable = 503
+    Resultado obtenido: conexión verificada con el certificado de prueba: TLSv1.3, cifrado TLS_AES_128_GCM_SHA256; cliente limitado a TLS 1.0/1.1 rechazado=True; petición HTTP sin cifrar al puerto 8080: HTTP 400; Go sin confiar en la CA de FastAPI -> login HTTP 503 -> {"error": "Servicio de autenticación no disponible"}
+    Estado: APROBADA
+
+[PS-19] Fallar 5 veces el inicio de sesión de una cuenta y volver a intentar con la contraseña correcta
+    Requisito/Control: RF-SEC-01 / C-01 (bloqueo por intentos fallidos)
+    Resultado esperado: Intentos 1-5 HTTP 401; el 6.º HTTP 429 aunque la clave sea correcta; tras el tiempo de bloqueo se permite el acceso
+    Resultado obtenido: 5 intentos con clave incorrecta: [401, 401, 401, 401, 401]; 6.º con la clave correcta: HTTP 429 -> {"detail": "Demasiados intentos fallidos. Intente de nuevo más tarde"}; usuario inexistente se comporta igual: [401, 401, 401, 401, 401, 429]; tras vencer el bloqueo, login correcto: HTTP 200
+    Estado: APROBADA
+
+[PS-20] Guardar un mensaje, inspeccionar el archivo de datos, reiniciar el servidor y arrancar con una clave incorrecta
+    Requisito/Control: RF-SEC-06 / C-08 (cifrado de mensajes en reposo)
+    Resultado esperado: Archivo sin texto plano (AES-256-GCM); mensaje recuperado tras reiniciar; clave incorrecta impide el arranque
+    Resultado obtenido: archivo cifrado (511 bytes) sin el texto del mensaje ni nombres de usuario=True, permisos 0o600; tras reiniciar el servidor el destinatario lee el mensaje: HTTP 200, recuperado=True; arranque con otra clave: código de salida 1 ("No se pudo cargar el almacén: no se pudo descifrar: clave incorrecta o archivo alterado")
+    Estado: APROBADA
+
+[PS-21] Crear un respaldo como empleado y como administrador, revisar permisos y restaurarlo
+    Requisito/Control: RF-SEC-06 / C-08 (respaldos protegidos) y C-02
+    Resultado esperado: Empleado 403, sin sesión 401, administrador 201; archivo 0600 en carpeta 0700, cifrado y restaurable
+    Resultado obtenido: empleado: HTTP 403 -> {"error": "No tiene permisos para realizar esta operación"}; sin sesión: HTTP 401; administrador: HTTP 201 -> {"archivo": "respaldo-20261122-224635.125.enc"}; permisos del archivo 0o600 y de la carpeta 0o700; respaldo sin texto plano=True; restauración en un servidor nuevo: conversaciones legibles [2, 3]
+    Estado: APROBADA
+
+[PS-22] Superar el límite de peticiones por minuto desde una misma IP
+    Requisito/Control: RNF de disponibilidad / abuso (medida complementaria a C-01)
+    Resultado esperado: Dentro del límite se atiende; después HTTP 429; otra IP no se afecta
+    Resultado obtenido: límite configurado: 5 por minuto y por IP. 8 peticiones desde 127.0.0.1 -> [401, 401, 401, 401, 401, 429, 429, 429]; una IP distinta (127.0.0.2) sigue atendida: HTTP 401
+    Estado: APROBADA
+
+[PS-23] Modificar la contraseña de un usuario como empleado (denegado) y como administrador
+    Requisito/Control: RF-SEC-02 / C-02 y C-03 (modificar usuario)
+    Resultado esperado: Empleado 403; débil 422; admin 200 y las sesiones previas dejan de valer
+    Resultado obtenido: empleado intenta modificar: HTTP 403; contraseña débil: HTTP 422; administrador cambia la contraseña: HTTP 200; sesión anterior: HTTP 401; clave anterior: HTTP 401; clave nueva: HTTP 200
+    Estado: APROBADA
+
+RESUMEN: PS-01=Aprobada, PS-02=Aprobada, PS-03=Aprobada, PS-04=Aprobada, PS-05=Aprobada, PS-06=Aprobada, PS-07=Aprobada, PS-08=Aprobada, PS-09=Aprobada, PS-10=Aprobada, PS-11=Aprobada, PS-12=Aprobada, PS-13=Aprobada, PS-14=Aprobada, PS-15=Aprobada, PS-16=Aprobada, PS-17=Aprobada, PS-18=Aprobada, PS-19=Aprobada, PS-20=Aprobada, PS-21=Aprobada, PS-22=Aprobada, PS-23=Aprobada

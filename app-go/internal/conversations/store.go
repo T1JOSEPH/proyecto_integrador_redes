@@ -18,16 +18,56 @@ var (
 type Conversacion struct {
 	ID            int                `json:"id"`
 	Participantes [2]string          `json:"participantes"`
-	Mensajes      []messages.Mensaje `json:"-"`
+	Mensajes      []messages.Mensaje `json:"mensajes"`
+}
+
+// Persistencia guarda y carga el estado completo (implementada por storage.Cifrado).
+type Persistencia interface {
+	Guardar(v any) error
+	Cargar(v any) error
+}
+
+type instantanea struct {
+	Next  int
+	Convs []*Conversacion
 }
 
 type Store struct {
 	mu    sync.Mutex
 	convs map[int]*Conversacion
 	next  int
+	pers  Persistencia
 }
 
-func NewStore() *Store { return &Store{convs: map[int]*Conversacion{}, next: 1} }
+// NewStore crea el almacén. Si p no es nil, carga el estado previo y guarda tras cada cambio.
+func NewStore(p Persistencia) (*Store, error) {
+	s := &Store{convs: map[int]*Conversacion{}, next: 1, pers: p}
+	if p != nil {
+		var in instantanea
+		if err := p.Cargar(&in); err != nil {
+			return nil, err
+		}
+		for _, c := range in.Convs {
+			s.convs[c.ID] = c
+		}
+		if in.Next > 0 {
+			s.next = in.Next
+		}
+	}
+	return s, nil
+}
+
+// guardar debe llamarse con s.mu tomado.
+func (s *Store) guardar() error {
+	if s.pers == nil {
+		return nil
+	}
+	in := instantanea{Next: s.next}
+	for _, c := range s.convs {
+		in.Convs = append(in.Convs, c)
+	}
+	return s.pers.Guardar(in)
+}
 
 // Crear abre una conversación entre el usuario y otro distinto.
 func (s *Store) Crear(usuario, con string) (*Conversacion, error) {
@@ -39,6 +79,9 @@ func (s *Store) Crear(usuario, con string) (*Conversacion, error) {
 	c := &Conversacion{ID: s.next, Participantes: [2]string{usuario, con}}
 	s.convs[s.next] = c
 	s.next++
+	if err := s.guardar(); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 
@@ -55,7 +98,7 @@ func (s *Store) Enviar(id int, usuario string, m messages.Mensaje) error {
 		return ErrNoParticipante
 	}
 	c.Mensajes = append(c.Mensajes, m)
-	return nil
+	return s.guardar()
 }
 
 // Mensajes devuelve el historial si el usuario es participante.

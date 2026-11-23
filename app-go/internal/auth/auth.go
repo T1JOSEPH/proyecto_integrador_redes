@@ -5,10 +5,14 @@ package auth
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -25,6 +29,21 @@ type Cliente struct {
 
 func NewCliente(url, serviceKey string) *Cliente {
 	return &Cliente{URL: url, ServiceKey: serviceKey, http: &http.Client{Timeout: 3 * time.Second}}
+}
+
+// NewClienteTLS comunica con FastAPI por HTTPS confiando únicamente en la CA indicada (C-06).
+// La verificación del certificado nunca se desactiva.
+func NewClienteTLS(url, serviceKey, caFile string) (*Cliente, error) {
+	pem, err := os.ReadFile(caFile)
+	if err != nil {
+		return nil, err
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, errors.New("AUTH_CA_FILE no contiene un certificado válido")
+	}
+	tr := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
+	return &Cliente{URL: url, ServiceKey: serviceKey, http: &http.Client{Timeout: 3 * time.Second, Transport: tr}}, nil
 }
 
 // Llamar reenvía una petición a FastAPI. svc=true añade la clave de servicio.

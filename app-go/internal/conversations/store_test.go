@@ -7,7 +7,7 @@ import (
 )
 
 func TestSoloParticipantesAccedenC05(t *testing.T) {
-	s := NewStore()
+	s, _ := NewStore(nil)
 	c, err := s.Crear("ana", "luis")
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +28,7 @@ func TestSoloParticipantesAccedenC05(t *testing.T) {
 }
 
 func TestDestinatarioInvalido(t *testing.T) {
-	s := NewStore()
+	s, _ := NewStore(nil)
 	if _, err := s.Crear("ana", "ana"); err != ErrDestinatario {
 		t.Fatal("no debe permitir conversación consigo mismo")
 	}
