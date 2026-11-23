@@ -1,5 +1,5 @@
 ======================================================================
-EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-21 22:53:31
+EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-22 22:25:16
 ======================================================================
 
 [PS-01] Iniciar sesión con usuario y contraseña correctos
@@ -29,7 +29,7 @@ EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-21 22:53:31
 [PS-05] Revisar cómo se almacenan las contraseñas en la base de datos
     Requisito/Control: RF-SEC-03 / C-03
     Resultado esperado: Solo valores Argon2id, nunca texto plano
-    Resultado obtenido: BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$paY7Fp2...; ana: $argon2id$v=19$m=65536,t=3,p=4$cdOpqe2...; luis: $argon2id$v=19$m=65536,t=3,p=4$jiFvsn8...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$/ToORX2...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$fOuW34B.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True
+    Resultado obtenido: BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$Y+JsJ0C...; ana: $argon2id$v=19$m=65536,t=3,p=4$I4W9wu9...; luis: $argon2id$v=19$m=65536,t=3,p=4$PhrzG1K...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$JuFqGVG...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$aNIYlYt.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True
     Estado: APROBADA
 
 [PS-06] Acceder a una función privada sin sesión o con token falso
@@ -68,10 +68,28 @@ EJECUCIÓN DE PRUEBAS DE SEGURIDAD - ConectaPyme - 2026-11-21 22:53:31
     Resultado obtenido: se forzó el vencimiento de la sesión en la BD de prueba; HTTP 401 -> {"error": "Debe iniciar sesión"}
     Estado: APROBADA
 
-[PS-12] Iniciar sesión con el servicio FastAPI detenido
+[PS-12] Intentar inyección SQL (' OR '1'='1) en el inicio de sesión
+    Requisito/Control: Validación de entradas / consultas parametrizadas (complementa RF-SEC-01)
+    Resultado esperado: HTTP 401, sin errores internos y sin acceso
+    Resultado obtenido: usuario y clave con "' OR '1'='1": HTTP 401 -> {"detail": "Credenciales no válidas"}; sin errores internos visibles=True; un login legítimo posterior funciona (HTTP 200)
+    Estado: APROBADA
+
+[PS-13] Enviar una solicitud de login de 20 KB
+    Requisito/Control: Límite de tamaño de solicitud (medida complementaria)
+    Resultado esperado: La solicitud se rechaza (HTTP 4xx)
+    Resultado obtenido: cuerpo de 20 KB (límite 4 KB): HTTP 422 -> {"detail": [{"type": "json_invalid", "loc": ["body", 28], "msg": "JSON decode error", "input": {}, "ctx": {"error": "Unterminate
+    Estado: APROBADA
+
+[PS-14] Iniciar sesión con el servicio FastAPI detenido
     Requisito/Control: Disponibilidad de FastAPI (Prog. Fase 3, CP-28)
     Resultado esperado: HTTP 503, no se permite el ingreso (falla cerrada)
     Resultado obtenido: HTTP 503 -> {"error": "Servicio de autenticación no disponible"}
     Estado: APROBADA
 
-RESUMEN: PS-01=Aprobada, PS-02=Aprobada, PS-03=Aprobada, PS-04=Aprobada, PS-05=Aprobada, PS-06=Aprobada, PS-07=Aprobada, PS-08=Aprobada, PS-09=Aprobada, PS-10=Aprobada, PS-11=Aprobada, PS-12=Aprobada
+[PS-15] Iniciar FastAPI y el servidor Go sin la variable AUTH_SERVICE_KEY
+    Requisito/Control: Protección de secretos de configuración (complementa C-03)
+    Resultado esperado: Ninguno de los dos inicia
+    Resultado obtenido: FastAPI sin secreto: código de salida 1 ("RuntimeError: Falta AUTH_SERVICE_KEY: el servicio no inicia sin secretos"); servidor Go sin secreto: código de salida 1 ("Falta AUTH_SERVICE_KEY: el servidor no inicia sin secretos")
+    Estado: APROBADA
+
+RESUMEN: PS-01=Aprobada, PS-02=Aprobada, PS-03=Aprobada, PS-04=Aprobada, PS-05=Aprobada, PS-06=Aprobada, PS-07=Aprobada, PS-08=Aprobada, PS-09=Aprobada, PS-10=Aprobada, PS-11=Aprobada, PS-12=Aprobada, PS-13=Aprobada, PS-14=Aprobada, PS-15=Aprobada

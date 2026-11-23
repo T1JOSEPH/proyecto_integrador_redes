@@ -129,10 +129,30 @@ def ps11():
 test("PS-11", "RF-SEC-04 / C-04", "Usar una sesión vencida", "HTTP 401, solicitar nuevo ingreso", ps11)
 
 def ps12():
+    r = login("admin' OR '1'='1", "x' OR '1'='1")
+    r2 = login("ana")  # login nuevo: las sesiones anteriores se vencieron en PS-11
+    sin_error = "Traceback" not in r.text and "sqlite" not in r.text.lower() and "syntax" not in r.text.lower()
+    return r.status_code == 401 and sin_error and r2.status_code == 200, f"usuario y clave con \"' OR '1'='1\": {show(r)}; sin errores internos visibles={sin_error}; un login legítimo posterior funciona (HTTP {r2.status_code})"
+test("PS-12", "Validación de entradas / consultas parametrizadas (complementa RF-SEC-01)", "Intentar inyección SQL (' OR '1'='1) en el inicio de sesión", "HTTP 401, sin errores internos y sin acceso", ps12)
+
+def ps13():
+    r = httpx.post(f"{S}/login", content=b'{"usuario":"ana","password":"' + b"A" * 20000 + b'"}', headers={"Content-Type": "application/json"})
+    return r.status_code in (400, 413, 422), f"cuerpo de 20 KB (límite 4 KB): {show(r)[:140]}"
+test("PS-13", "Límite de tamaño de solicitud (medida complementaria)", "Enviar una solicitud de login de 20 KB", "La solicitud se rechaza (HTTP 4xx)", ps13)
+
+def ps14():
     fa.terminate(); fa.wait(); time.sleep(1)
     r = login("ana")
     return r.status_code == 503, show(r)
-test("PS-12", "Disponibilidad de FastAPI (Prog. Fase 3, CP-28)", "Iniciar sesión con el servicio FastAPI detenido", "HTTP 503, no se permite el ingreso (falla cerrada)", ps12)
+test("PS-14", "Disponibilidad de FastAPI (Prog. Fase 3, CP-28)", "Iniciar sesión con el servicio FastAPI detenido", "HTTP 503, no se permite el ingreso (falla cerrada)", ps14)
+
+def ps15():
+    limpio = {k: v for k, v in env.items() if k != "AUTH_SERVICE_KEY"}
+    a = subprocess.run([sys.executable, "-c", "import main"], cwd=os.path.join(ROOT, "auth-service"), env=limpio, capture_output=True, text=True)
+    g = subprocess.run([BIN], env=limpio, capture_output=True, text=True, timeout=10)
+    ok = a.returncode != 0 and "AUTH_SERVICE_KEY" in a.stderr and g.returncode != 0 and "AUTH_SERVICE_KEY" in g.stderr
+    return ok, f"FastAPI sin secreto: código de salida {a.returncode} (\"{a.stderr.strip().splitlines()[-1]}\"); servidor Go sin secreto: código de salida {g.returncode} (\"{g.stderr.strip().splitlines()[-1][20:]}\")"
+test("PS-15", "Protección de secretos de configuración (complementa C-03)", "Iniciar FastAPI y el servidor Go sin la variable AUTH_SERVICE_KEY", "Ninguno de los dos inicia", ps15)
 
 go.terminate(); go.wait(); golog.close()
 log("RESUMEN: " + ", ".join(f"{r['id']}={r['estado']}" for r in results))

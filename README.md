@@ -55,10 +55,10 @@ Para crear la primera cuenta de administrador se llama a `POST /usuarios` del se
 
 ```bash
 cd app-go && go test ./...           # pruebas unitarias (conversaciones y mensajes)
-python tests/security/run_pruebas.py # 12 pruebas de seguridad contra el sistema real
+python tests/security/run_pruebas.py # 15 pruebas de seguridad contra el sistema real
 ```
 
-La ejecución guarda la salida en `tests/security/evidencias/`. Resultado de la última ejecución: **12 de 12 aprobadas**.
+La ejecución guarda la salida en `tests/security/evidencias/`. Resultado de la última ejecución: **15 de 15 aprobadas**.
 
 ## Documentación
 

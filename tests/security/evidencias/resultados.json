@@ -36,7 +36,7 @@
   "req": "RF-SEC-03 / C-03",
   "accion": "Revisar cómo se almacenan las contraseñas en la base de datos",
   "esperado": "Solo valores Argon2id, nunca texto plano",
-  "obtenido": "BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$paY7Fp2...; ana: $argon2id$v=19$m=65536,t=3,p=4$cdOpqe2...; luis: $argon2id$v=19$m=65536,t=3,p=4$jiFvsn8...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$/ToORX2...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$fOuW34B.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True",
+  "obtenido": "BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$Y+JsJ0C...; ana: $argon2id$v=19$m=65536,t=3,p=4$I4W9wu9...; luis: $argon2id$v=19$m=65536,t=3,p=4$PhrzG1K...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$JuFqGVG...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$aNIYlYt.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True",
   "estado": "Aprobada"
  },
  {
@@ -89,10 +89,34 @@
  },
  {
   "id": "PS-12",
+  "req": "Validación de entradas / consultas parametrizadas (complementa RF-SEC-01)",
+  "accion": "Intentar inyección SQL (' OR '1'='1) en el inicio de sesión",
+  "esperado": "HTTP 401, sin errores internos y sin acceso",
+  "obtenido": "usuario y clave con \"' OR '1'='1\": HTTP 401 -> {\"detail\": \"Credenciales no válidas\"}; sin errores internos visibles=True; un login legítimo posterior funciona (HTTP 200)",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-13",
+  "req": "Límite de tamaño de solicitud (medida complementaria)",
+  "accion": "Enviar una solicitud de login de 20 KB",
+  "esperado": "La solicitud se rechaza (HTTP 4xx)",
+  "obtenido": "cuerpo de 20 KB (límite 4 KB): HTTP 422 -> {\"detail\": [{\"type\": \"json_invalid\", \"loc\": [\"body\", 28], \"msg\": \"JSON decode error\", \"input\": {}, \"ctx\": {\"error\": \"Unterminate",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-14",
   "req": "Disponibilidad de FastAPI (Prog. Fase 3, CP-28)",
   "accion": "Iniciar sesión con el servicio FastAPI detenido",
   "esperado": "HTTP 503, no se permite el ingreso (falla cerrada)",
   "obtenido": "HTTP 503 -> {\"error\": \"Servicio de autenticación no disponible\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-15",
+  "req": "Protección de secretos de configuración (complementa C-03)",
+  "accion": "Iniciar FastAPI y el servidor Go sin la variable AUTH_SERVICE_KEY",
+  "esperado": "Ninguno de los dos inicia",
+  "obtenido": "FastAPI sin secreto: código de salida 1 (\"RuntimeError: Falta AUTH_SERVICE_KEY: el servicio no inicia sin secretos\"); servidor Go sin secreto: código de salida 1 (\"Falta AUTH_SERVICE_KEY: el servidor no inicia sin secretos\")",
   "estado": "Aprobada"
  }
 ]

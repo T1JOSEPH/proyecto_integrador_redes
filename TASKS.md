@@ -10,7 +10,7 @@ Estado según lo que existe hoy en este repositorio. Los roles principales provi
 | T03 | Diseño: arquitectura, clases, paquetes, plan de pruebas (Fase 3 Prog.) | Dehivid | Completada |
 | T04 | Diseño de seguridad (Fase 2 Seg.) | Equipo | Completada |
 | T05 | Prototipo de autenticación y control de acceso (FastAPI + Go) | Pedro | Completada (prototipo) |
-| T06 | Pruebas de seguridad PS-01 a PS-12 | Dehivid | Completada (12 de 12) |
+| T06 | Pruebas de seguridad PS-01 a PS-15 | Dehivid | Completada (15 de 15) |
 | T07 | Prototipo de red en Packet Tracer (VLSM, DHCP, rutas, SSH) | Equipo | Completada |
 | T08 | Cliente Go (interfaz de consola) | Pedro | Pendiente |
 | T09 | Persistencia (paquete `storage`) y RNF-07 | Pedro | Pendiente |
