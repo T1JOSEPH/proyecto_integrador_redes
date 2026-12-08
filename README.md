@@ -142,4 +142,8 @@ MIT (ver [`LICENSE`](LICENSE)).
 
 José Vaca, Pedro Cañar y Dehivid Salgado.
 
-**Aporte de cada uno:** POR COMPLETAR antes de entregar.
+**Aporte de cada uno:**
+
+- José Vaca: componente de Programación Orientada a Objetos.
+- Pedro Cañar: componente de Redes.
+- Dehivid Salgado: pruebas del servicio FastAPI, ejecución en dos equipos y entrega; además, Probabilidad y Estadística y Tecnología y Sociedad.
