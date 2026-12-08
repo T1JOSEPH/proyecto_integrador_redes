@@ -23,7 +23,7 @@ subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-ke
 os.environ["SSL_CERT_FILE"] = CERT                           # los clientes de prueba confían solo en este certificado
 DATA, BKP = os.path.join(TMP, "datos", "conversaciones.enc"), os.path.join(TMP, "respaldos")
 
-env = dict(os.environ, AUTH_DB=DB, AUTH_SERVICE_KEY=KEY, AUTH_URL="https://127.0.0.1:9000", AUTH_CA_FILE=CERT,
+env = dict(os.environ, ENV_FILE=os.devnull, AUTH_DB=DB, AUTH_SERVICE_KEY=KEY, AUTH_URL="https://127.0.0.1:9000", AUTH_CA_FILE=CERT,
            TLS_CERT=CERT, TLS_KEY=PKEY, MESSAGES_KEY=MKEY, DATA_FILE=DATA, BACKUP_DIR=BKP, RATE_LIMIT_PER_MIN="1000")
 
 def esperar(url, intentos=80):
@@ -96,12 +96,12 @@ def ps02():
 test("PS-02", "RF-SEC-01 / C-01", "Iniciar sesión con contraseña incorrecta", "HTTP 401, sin sesión", ps02)
 
 def ps03():
-    r = httpx.post(f"{S}/usuarios", headers=H("ana"), json={"usuario": "intruso", "password": "Abcdef12", "rol": "empleado"})
+    r = httpx.post(f"{S}/usuarios", headers=H("ana"), json={"usuario": "intruso", "password": "Abcdef12", "rol": "empleado", "nombre": "Intruso", "correo": "intruso@ejemplo.test"})
     return r.status_code == 403, show(r)
 test("PS-03", "RF-SEC-02 / C-02", "Empleado intenta registrar un usuario nuevo", "HTTP 403, operación denegada", ps03)
 
 def ps04():
-    r = httpx.post(f"{S}/usuarios", headers=H("admin"), json={"usuario": "nuevo", "password": "Abcdef12", "rol": "empleado"})
+    r = httpx.post(f"{S}/usuarios", headers=H("admin"), json={"usuario": "nuevo", "password": "Abcdef12", "rol": "empleado", "nombre": "Nuevo", "correo": "nuevo@ejemplo.test"})
     return r.status_code == 201, show(r)
 test("PS-04", "RF-SEC-02 / C-02", "Administrador registra un usuario nuevo", "HTTP 201, operación permitida", ps04)
 
@@ -143,7 +143,7 @@ test("PS-08", "RF-SEC-07 / C-07", "Iniciar sesión con una cuenta desactivada (y
 
 # --- pruebas adicionales
 def ps09():
-    r = httpx.post(f"{S}/usuarios", headers=H("admin"), json={"usuario": "debil", "password": "12345", "rol": "empleado"})
+    r = httpx.post(f"{S}/usuarios", headers=H("admin"), json={"usuario": "debil", "password": "12345", "rol": "empleado", "nombre": "Debil", "correo": "debil@ejemplo.test"})
     return r.status_code == 422, show(r)
 test("PS-09", "Política de contraseñas (complementa RF-SEC-01)", "Registrar usuario con contraseña débil (12345)", "HTTP 422, registro rechazado", ps09)
 
