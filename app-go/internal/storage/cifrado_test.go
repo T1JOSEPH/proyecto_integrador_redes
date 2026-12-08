@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -24,7 +25,7 @@ func TestCifradoNoGuardaTextoPlanoYRecupera(t *testing.T) {
 	if err := c.Cargar(&out); err != nil || out["mensaje"] != "contenido-secreto-123" {
 		t.Fatalf("no recuperó los datos: %v %v", err, out)
 	}
-	if info, _ := os.Stat(ruta); info.Mode().Perm() != 0o600 {
+	if info, _ := os.Stat(ruta); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("permisos inesperados: %v", info.Mode().Perm())
 	}
 }
@@ -53,7 +54,7 @@ func TestRespaldoCifradoYRestringido(t *testing.T) {
 	if bytes.Contains(crudo, []byte("dato-privado-777")) {
 		t.Fatal("el respaldo contiene texto plano")
 	}
-	if i, _ := os.Stat(ruta); i.Mode().Perm() != 0o600 {
+	if i, _ := os.Stat(ruta); runtime.GOOS != "windows" && i.Mode().Perm() != 0o600 {
 		t.Fatal("el respaldo debe tener permisos 0600")
 	}
 	r, _ := NuevoCifrado(ruta, clave(3))

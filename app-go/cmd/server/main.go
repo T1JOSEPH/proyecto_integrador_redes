@@ -2,76 +2,62 @@
 package main
 
 import (
-	"crypto/tls"
 	"log"
-	"net/http"
-	"os"
 	"strconv"
 
 	"conectapyme/internal/auth"
+	"conectapyme/internal/config"
 	"conectapyme/internal/conversations"
 	"conectapyme/internal/server"
 	"conectapyme/internal/storage"
+	"conectapyme/internal/users"
 )
 
-func env(k, d string) string {
-	if v := os.Getenv(k); v != "" {
-		return v
+func obligatoria(nombre string) string {
+	v, err := config.Obligatoria(nombre)
+	if err != nil {
+		log.Fatal(err)
 	}
-	return d
+	return v
 }
 
 func main() {
-	key := os.Getenv("AUTH_SERVICE_KEY")
-	if key == "" {
-		log.Fatal("Falta AUTH_SERVICE_KEY: el servidor no inicia sin secretos")
+	if err := config.CargarArchivo(config.Opcional("ENV_FILE", "../.env")); err != nil {
+		log.Fatal("No se pudo leer el archivo de configuración: ", err)
 	}
-
-	// C-06: cliente hacia FastAPI (HTTPS si AUTH_CA_FILE está definido)
-	var cli *auth.Cliente
-	if ca := os.Getenv("AUTH_CA_FILE"); ca != "" {
-		var err error
-		if cli, err = auth.NewClienteTLS(env("AUTH_URL", "https://127.0.0.1:9000"), key, ca); err != nil {
-			log.Fatal("AUTH_CA_FILE: ", err)
-		}
-	} else {
-		cli = auth.NewCliente(env("AUTH_URL", "http://127.0.0.1:9000"), key)
+	claveServicio := obligatoria("AUTH_SERVICE_KEY")
+	servicio, err := auth.NuevoServicio(obligatoria("AUTH_URL"), claveServicio, config.Opcional("AUTH_CA_FILE", ""))
+	if err != nil {
+		log.Fatal("AUTH_CA_FILE: ", err)
 	}
-
-	// C-08: almacén cifrado (si MESSAGES_KEY está definido, los mensajes persisten cifrados con AES-256-GCM)
-	op := server.Opciones{DirRespaldos: env("BACKUP_DIR", "respaldos")}
-	var pers conversations.Persistencia
-	if hex := os.Getenv("MESSAGES_KEY"); hex != "" {
-		clave, err := storage.ClaveDesdeHex(hex)
-		if err != nil {
-			log.Fatal(err)
-		}
-		c, err := storage.NuevoCifrado(env("DATA_FILE", "datos/conversaciones.enc"), clave)
-		if err != nil {
-			log.Fatal(err)
-		}
-		op.Cifrado, pers = c, c
-	} else {
-		log.Println("AVISO: MESSAGES_KEY no definido; los mensajes solo viven en memoria")
+	clave, err := storage.ClaveDesdeHex(obligatoria("MESSAGES_KEY"))
+	if err != nil {
+		log.Fatal(err)
 	}
-	if n, err := strconv.Atoi(env("RATE_LIMIT_PER_MIN", "0")); err == nil {
-		op.LimitePorMin = n
+	cifrado, err := storage.NuevoCifrado(config.Opcional("DATA_FILE", "datos/conectapyme.enc"), clave)
+	if err != nil {
+		log.Fatal(err)
 	}
-
-	store, err := conversations.NewStore(pers)
+	almacen, err := storage.Abrir(cifrado)
 	if err != nil {
 		log.Fatal("No se pudo cargar el almacén: ", err)
 	}
-	srv := &http.Server{
-		Addr:      env("LISTEN_ADDR", ":8080"),
-		Handler:   server.New(cli, store, op),
-		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
+	limite, err := strconv.Atoi(config.Opcional("RATE_LIMIT_PER_MIN", "0"))
+	if err != nil {
+		log.Fatal("RATE_LIMIT_PER_MIN debe ser un número")
 	}
-	if cert, k := os.Getenv("TLS_CERT"), os.Getenv("TLS_KEY"); cert != "" && k != "" {
-		log.Println("Servidor ConectaPyme (HTTPS) en", srv.Addr)
-		log.Fatal(srv.ListenAndServeTLS(cert, k))
-	}
-	log.Println("AVISO: sin TLS_CERT/TLS_KEY el servidor usa HTTP (solo desarrollo)")
-	log.Println("Servidor ConectaPyme (HTTP) en", srv.Addr)
-	log.Fatal(srv.ListenAndServe())
+
+	gestorUsuarios := users.NuevoGestorUsuarios(almacen.Usuarios(), servicio)
+	srv := server.Nuevo(server.Opciones{
+		Direccion:      obligatoria("LISTEN_ADDR"),
+		CertTLS:        config.Opcional("TLS_CERT", ""),
+		ClaveTLS:       config.Opcional("TLS_KEY", ""),
+		Auth:           servicio,
+		Usuarios:       gestorUsuarios,
+		Conversaciones: conversations.NuevoGestorConversaciones(almacen.Conversaciones(), almacen.Mensajes(), gestorUsuarios),
+		Respaldos:      almacen,
+		DirRespaldos:   config.Opcional("BACKUP_DIR", "respaldos"),
+		LimitePorMin:   limite,
+	})
+	log.Fatal(srv.IniciarServidor())
 }
