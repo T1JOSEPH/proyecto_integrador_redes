@@ -12,9 +12,9 @@ Estado según lo que existe hoy en este repositorio. Los roles principales provi
 | T05 | Prototipo de autenticación y control de acceso (FastAPI + Go) | Pedro | Completada (prototipo) |
 | T06 | Pruebas de seguridad PS-01 a PS-17 | Dehivid | Completada (23 de 23) |
 | T07 | Prototipo de red en Packet Tracer (VLSM, DHCP, rutas, SSH) | Equipo | Completada |
-| T08 | Cliente Go (interfaz de consola) | Pedro | Pendiente |
-| T09 | Persistencia (paquete `storage`, cifrada) y RNF-07 | Pedro | Completada en archivo cifrado; base de datos real queda para Programación Fase 4 |
-| T10 | Modificar usuarios (CU-08) y mensajes de error del prototipo de interfaz | Pedro | Modificar usuarios completada; mensajes de interfaz pendientes |
+| T08 | Cliente Go (interfaz de consola) | Pedro | En revisión |
+| T09 | Persistencia (paquete `storage`, cifrada) y RNF-07 | Pedro | Completada en archivo cifrado |
+| T10 | Modificar usuarios (CU-08) y mensajes de error del prototipo de interfaz | Pedro | Modificar usuarios completada; mensajes de interfaz en revisión |
 | T11 | HTTPS/TLS (C-06), cifrado de mensajes y respaldos (C-08) | Pedro | Completada (PS-18, PS-20, PS-21) |
 | T12 | VLAN, OSPF, NAT, firewall y migración a OpenWrt | Equipo | Pendiente |
 | T13 | Pruebas de rendimiento (CP-15, CP-16, CP-18) y análisis sociotécnico | Dehivid | Pendiente |

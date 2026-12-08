@@ -1,76 +1,145 @@
 # ConectaPyme
 
-Aplicación de **chat empresarial** para los trabajadores de una pyme, con arquitectura cliente-servidor en **Go**,
-un servicio de autenticación en **FastAPI** y una red de dos sitios planificada con **OpenWrt**.
-Proyecto Integrador de la Universidad Internacional del Ecuador (UIDE), que reúne tres materias:
-**Programación Orientada a Objetos**, **Fundamentos de Seguridad** y **Tecnologías de Comunicación de Información de Red**.
+Chat empresarial para los trabajadores de una pyme. Proyecto Integrador de la Universidad Internacional del Ecuador (UIDE):
+Programación Orientada a Objetos, Fundamentos de Seguridad y Redes. **Grupo 4.**
 
-**Integrantes:** José Vaca · Pedro Cañar · Dehivid Salgado
+## Fase 4
 
-## Estado del proyecto
+Documento de la entrega: [`docs/Fase4_POO_Grupo4.pdf`](docs/Fase4_POO_Grupo4.pdf) ·
+Cambios respecto al diseño: [`docs/programacion/fase4_cambios.md`](docs/programacion/fase4_cambios.md)
 
-| Parte | Estado |
-|---|---|
-| Autenticación (FastAPI): login, Argon2id, sesiones, cuentas desactivadas | Implementada y probada |
-| Servidor Go: validación de sesión, roles (RBAC), conversaciones con control de participantes | Implementado y probado (prototipo de la Fase 3 de Seguridad) |
-| HTTPS/TLS (C-06), mensajes cifrados en reposo con AES-256-GCM y respaldos (C-08), bloqueo por intentos fallidos, límite de peticiones, modificar usuarios | Implementado y probado (PS-18 a PS-23). Certificado de prueba autofirmado; en producción se necesita una CA real y gestión de claves |
-| Cliente Go (consola) y base de datos real en lugar del archivo cifrado | Pendiente (Programación, semanas 12 a 14) |
-| Red: direccionamiento VLSM, DHCP, rutas estáticas, SSH | Hecho en simulación (Packet Tracer) |
-| Red: VLAN, OSPF, NAT, firewall, OpenWrt | Pendiente |
-
-> El código de `app-go/` y `auth-service/` es un prototipo funcional creado para demostrar los controles de seguridad.
-> Debe revisarse e integrarse con el código de Programación del grupo.
-
-## Estructura
+## Descripción y arquitectura
 
 ```
-app-go/            Servidor Go (cmd/server, internal/{auth,conversations,messages,server})
-auth-service/      Servicio de autenticación FastAPI
-network/           Configuraciones de red (sin credenciales) y archivos de Packet Tracer
-tests/security/    Pruebas de seguridad automatizadas y sus evidencias
-docs/              Informes por materia (programacion, seguridad, redes) y trazabilidad
-research/          Análisis estadístico y sociotécnico (pendiente)
+Cliente Go (consola)  --HTTP/HTTPS-->  Servidor Go  --HTTP/HTTPS-->  FastAPI (autenticación, SQLite)
+                                           |
+                                           v
+                          Archivo cifrado (usuarios, conversaciones, mensajes)
 ```
 
-## Cómo ejecutarlo
+- El **empleado** consulta usuarios, crea conversaciones, envía y recibe mensajes y revisa su historial.
+- El **administrador** consulta, registra, modifica y desactiva usuarios.
+- Cada operación privada valida la sesión en FastAPI. Si FastAPI no responde, el acceso se rechaza.
+- La aplicación Go no guarda contraseñas: solo las reenvía a FastAPI, que guarda su hash Argon2id.
 
-Requisitos: Go 1.24+, Python 3.11+ y openssl (las pruebas generan un certificado TLS temporal).
+## Requisitos
+
+- Git, Go 1.24 o superior y Python 3.10 o superior (el cliente solo necesita Git y Go).
+- Dos equipos en la misma red para ejecutar servidor y cliente por separado.
+
+## Instalación y ejecución
+
+En Windows (PowerShell) use `copy` en lugar de `cp` y `python` en lugar de `python3`.
+
+### Equipo servidor
 
 ```bash
-# 1. Servicio de autenticación
-cd auth-service
-pip install -r requirements.txt
-export AUTH_SERVICE_KEY="$(python -c 'import secrets;print(secrets.token_hex(24))')"   # use el mismo valor en el servidor Go
-uvicorn main:app --port 9000
+git clone https://github.com/canarpedro6-a11y/conectpyme
+cd conectpyme
+cp .env.example .env
+python3 -c "import secrets;print(secrets.token_hex(24))"   # pegar en AUTH_SERVICE_KEY
+python3 -c "import secrets;print(secrets.token_hex(32))"   # pegar en MESSAGES_KEY
+```
 
-# 2. Servidor Go (otra terminal, con el mismo AUTH_SERVICE_KEY)
+Terminal 1, autenticación:
+
+```bash
+cd auth-service
+python3 -m pip install -r requirements.txt
+python3 crear_usuarios_prueba.py        # solo la primera vez; pide la contraseña de prueba
+python3 -m uvicorn main:app --port 9000 --env-file ../.env
+```
+
+Terminal 2, servidor:
+
+```bash
 cd app-go
 go run ./cmd/server
 ```
 
-Las variables de entorno están descritas en `.env.example`. Los servicios no inician si falta `AUTH_SERVICE_KEY`.
-Para crear la primera cuenta de administrador se llama a `POST /usuarios` del servicio FastAPI con la cabecera `X-Service-Key`.
+Anote la IP del equipo (`ipconfig` en Windows, `ip a` en Linux) y permita el puerto 8080 en el firewall.
 
-## Pruebas
+### Equipo cliente
 
 ```bash
-cd app-go && go test ./...           # pruebas unitarias (conversaciones y mensajes)
-python tests/security/run_pruebas.py # 23 pruebas de seguridad contra el sistema real
+git clone https://github.com/canarpedro6-a11y/conectpyme
+cd conectpyme
+cp .env.example .env     # solo hace falta SERVER_URL=http://IP_DEL_SERVIDOR:8080
+cd app-go
+go run ./cmd/client
 ```
 
-La ejecución guarda la salida en `tests/security/evidencias/`. Resultado de la última ejecución: **23 de 23 aprobadas**.
+### Con HTTPS/TLS (RNF-06)
 
-## Documentación
+1. En el servidor: `cd app-go` y `go run ./cmd/gencert IP_DEL_SERVIDOR 127.0.0.1`.
+2. En su `.env`: `TLS_CERT=cert.pem`, `TLS_KEY=key.pem`, `AUTH_CA_FILE=cert.pem`, `AUTH_URL=https://127.0.0.1:9000`.
+3. Arrancar FastAPI agregando `--ssl-keyfile ../app-go/key.pem --ssl-certfile ../app-go/cert.pem`.
+4. Copiar solo `cert.pem` a la carpeta `app-go` del cliente y definir `SERVER_URL=https://IP_DEL_SERVIDOR:8080` y `SERVER_CA_FILE=cert.pem`.
 
-- Programación: `docs/programacion/` (Fase 1: contexto y selección; Fase 2: requisitos y casos de uso; Fase 3: diseño)
-- Seguridad: `docs/seguridad/` (Fase 2: diseño de seguridad; Fase 3: implementación y pruebas)
-- Redes: `docs/redes/` (Fase 1: propuesta; Fase 2: prototipo en Packet Tracer; cronograma)
-- Trazabilidad entre las tres materias: [`docs/trazabilidad.md`](docs/trazabilidad.md)
+El certificado es autofirmado y sirve para pruebas; en producción se usa uno emitido por una autoridad certificadora.
 
-## Tareas y licencia
+## Variables de entorno
 
-El avance por tareas está en [`TASKS.md`](TASKS.md). El código se publica bajo licencia MIT (ver [`LICENSE`](LICENSE)), según la propuesta de la Fase 1; el equipo y el docente deben confirmarla.
+Se leen del entorno o del archivo `.env` de la raíz (las del entorno tienen prioridad).
 
-## Seguridad del repositorio
+| Variable | Usa | Para qué |
+|---|---|---|
+| `AUTH_SERVICE_KEY` | Servidor, FastAPI | Secreto compartido (obligatoria) |
+| `MESSAGES_KEY` | Servidor | Clave AES-256 en hexadecimal (obligatoria). Si se pierde, no se recuperan los datos |
+| `AUTH_URL` | Servidor | Dirección de FastAPI (obligatoria) |
+| `LISTEN_ADDR` | Servidor | Dirección y puerto donde escucha (obligatoria) |
+| `SERVER_URL` | Cliente | Dirección del servidor (obligatoria) |
+| `DATA_FILE`, `BACKUP_DIR` | Servidor | Archivo de datos y carpeta de respaldos |
+| `RATE_LIMIT_PER_MIN` | Servidor | Solicitudes por IP y minuto (0 = sin límite) |
+| `TLS_CERT`, `TLS_KEY`, `AUTH_CA_FILE`, `SERVER_CA_FILE` | Servidor, cliente | HTTPS/TLS |
+| `AUTH_DB`, `SESSION_TTL_SECONDS`, `MAX_FAILED`, `LOCKOUT_SECONDS` | FastAPI | Base de datos, duración de la sesión y bloqueo por intentos |
 
-No se suben contraseñas, tokens, claves ni bases de datos (ver `.gitignore`). Las configuraciones de red usan `<redacted>`.
+## Usuarios de prueba ficticios
+
+| Usuario | Rol |
+|---|---|
+| `admin` | administrador |
+| `ana` | empleado |
+| `luis` | empleado |
+
+Los crea `auth-service/crear_usuarios_prueba.py` con la contraseña que usted escriba (8 o más caracteres, con letras y números).
+
+## Estructura de carpetas
+
+```
+app-go/cmd/          server, client y gencert (certificado de prueba)
+app-go/internal/     auth, users, conversations, messages, storage, server, client, config, apperr
+auth-service/        Servicio de autenticación FastAPI
+tests/fase4/         Pruebas del plan de la Fase 3 y medición de disponibilidad
+tests/security/      Pruebas de seguridad
+docs/                Documentos por materia
+network/             Configuraciones de red
+```
+
+## Cómo ejecutar las pruebas
+
+```bash
+cd app-go && go test ./...                      # pruebas unitarias y de los cinco casos de autenticación
+cd .. && python3 -m pip install -r auth-service/requirements.txt
+python3 tests/fase4/pruebas_cp.py               # CP-02 a CP-17 y CP-19 a CP-28
+python3 tests/security/run_pruebas.py           # pruebas de seguridad (requiere openssl)
+```
+
+- **CP-01:** servidor y cliente en dos equipos, siguiendo la sección de instalación.
+- **CP-18:** dejar `python3 tests/fase4/disponibilidad.py http://IP_DEL_SERVIDOR:8080` funcionando 7 días.
+
+## Licencia
+
+MIT (ver [`LICENSE`](LICENSE)).
+
+## Créditos
+
+- **Go:** solo la biblioteca estándar.
+- **Python:** FastAPI, Uvicorn, Pydantic, argon2-cffi, python-dotenv y HTTPX (pruebas), cada una con su licencia.
+- **Uso de IA:** Claude (Anthropic) generó código del servidor, el cliente, el servicio de autenticación, las pruebas, este README y la lista de cambios. ChatGPT se usó como apoyo para organizar y redactar los documentos de fases anteriores.
+
+## Autores
+
+José Vaca, Pedro Cañar y Dehivid Salgado.
+
+**Aporte de cada uno:** POR COMPLETAR antes de entregar.
