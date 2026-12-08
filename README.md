@@ -136,8 +136,7 @@ MIT (ver [`LICENSE`](LICENSE)).
 
 - **Go:** solo la biblioteca estándar.
 - **Python:** FastAPI, Uvicorn, Pydantic, argon2-cffi, python-dotenv y HTTPX (pruebas), cada una con su licencia.
-- **Uso de IA:** Claude (Anthropic) generó código del servidor, el cliente, el servicio de autenticación, las pruebas, este README y la lista de cambios. ChatGPT se usó como apoyo para organizar y redactar los documentos de fases anteriores.
-
+- **Uso de IA:** el proyecto se desarrolló en conjunto con Claude (Anthropic) como asistente. Claude generó código del servidor, el cliente, el servicio de autenticación, las pruebas, este README y la lista de cambios. ChatGPT se usó como apoyo en documentos de fases anteriores.
 ## Autores
 
 José Vaca, Pedro Cañar y Dehivid Salgado.
