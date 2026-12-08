@@ -34,8 +34,8 @@ En Windows (PowerShell) use `copy` en lugar de `cp` y `python` en lugar de `pyth
 ### Equipo servidor
 
 ```bash
-git clone https://github.com/canarpedro6-a11y/conectpyme
-cd conectpyme
+git clone https://github.com/T1JOSEPH/proyecto_integrador_redes
+cd proyecto_integrador_redes
 cp .env.example .env
 python3 -c "import secrets;print(secrets.token_hex(24))"   # pegar en AUTH_SERVICE_KEY
 python3 -c "import secrets;print(secrets.token_hex(32))"   # pegar en MESSAGES_KEY
@@ -62,8 +62,8 @@ Anote la IP del equipo (`ipconfig` en Windows, `ip a` en Linux) y permita el pue
 ### Equipo cliente
 
 ```bash
-git clone https://github.com/canarpedro6-a11y/conectpyme
-cd conectpyme
+git clone https://github.com/T1JOSEPH/proyecto_integrador_redes
+cd proyecto_integrador_redes
 cp .env.example .env     # solo hace falta SERVER_URL=http://IP_DEL_SERVIDOR:8080
 cd app-go
 go run ./cmd/client
