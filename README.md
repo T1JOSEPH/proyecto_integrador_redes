@@ -1,162 +1,145 @@
+# ConectaPyme
 
-# Integrative Project: Network Infrastructure and Enterprise Platform
+Chat empresarial para los trabajadores de una pyme. Proyecto Integrador de la Universidad Internacional del Ecuador (UIDE):
+Programación Orientada a Objetos, Fundamentos de Seguridad y Redes. **Grupo 4.**
 
-## 1. Project Description
+## Fase 4
 
-We are a group of Information Systems Engineering students at Universidad Internacional del Ecuador (UIDE). In this project, we aim to design a technological solution for a company with two sites that needs to improve communication between its employees.
+Documento de la entrega: [`docs/Fase4_POO_Grupo4.pdf`](docs/Fase4_POO_Grupo4.pdf) ·
+Cambios respecto al diseño: [`docs/programacion/fase4_cambios.md`](docs/programacion/fase4_cambios.md)
 
-Our proposal is to plan a network infrastructure that connects both sites, together with an internal enterprise chat application and an authentication service to control user access.
+## Descripción y arquitectura
 
-## 2. Objective
-
-To design an enterprise platform that enables communication between two sites, keeps network resources organized, and includes security measures to protect information.
-
-## 3. Team Members
-
-- **José Vaca:** General coordination and planning of the Go application.
-- **Pedro Cañar:** Research on networking and infrastructure, as well as security and authentication.
-- **Dehivid Salgado:** Statistics, research, and social analysis.
-
-## 4. Planned Technologies
-
-- **OpenWrt:** Network infrastructure management.
-- **VLAN:** Separation of devices into different groups.
-- **VLSM:** IP address allocation according to network requirements.
-- **OSPF:** Dynamic routing and communication between sites.
-- **DHCP:** Automatic IP address assignment.
-- **NAT and Firewall:** Network services and access controls.
-- **Go:** Development of the enterprise application.
-- **FastAPI:** Development of the authentication service.
-- **Git and GitHub:** Organization and version control of project files.
-
-## 5. Repository Structure
-
-```text
-proyecto_integrador_redes/
-│
-├── README.md
-│
-├── app-go/
-│
-├── auth-service/
-│
-├── network/
-│   ├── packet-tracer/
-│   ├── configs/
-│   ├── diagrams/
-│   └── addressing/
-│
-├── research/
-│
-└── docs/
-    ├── Informe_Fase2.pdf
-    ├── tabla_direccionamiento.md
-    ├── matriz_pruebas.md
-    └── evidencias/
+```
+Cliente Go (consola)  --HTTP/HTTPS-->  Servidor Go  --HTTP/HTTPS-->  FastAPI (autenticación, SQLite)
+                                           |
+                                           v
+                          Archivo cifrado (usuarios, conversaciones, mensajes)
 ```
 
-## 6. Project Development Phases
+- El **empleado** consulta usuarios, crea conversaciones, envía y recibe mensajes y revisa su historial.
+- El **administrador** consulta, registra, modifica y desactiva usuarios.
+- Cada operación privada valida la sesión en FastAPI. Si FastAPI no responde, el acceso se rechaza.
+- La aplicación Go no guarda contraseñas: solo las reenvía a FastAPI, que guarda su hash Argon2id.
 
-### Phase 1 – Planning and Analysis
+## Requisitos
 
-During this phase, the team defined the project context, identified the company's needs, selected the proposed technological solution, identified the users, and distributed responsibilities.
+- Git, Go 1.24 o superior y Python 3.10 o superior (el cliente solo necesita Git y Go).
+- Dos equipos en la misma red para ejecutar servidor y cliente por separado.
 
-### Phase 2 – IPv4 Network Prototype
+## Instalación y ejecución
 
-The second phase focuses on implementing and testing an IPv4 network prototype using Cisco Packet Tracer.
+En Windows (PowerShell) use `copy` en lugar de `cp` y `python` en lugar de `python3`.
 
-The network consists of two interconnected sites:
+### Equipo servidor
 
-- Site A: R-SiteA, SW-SiteA, PC-A1 and PC-A2.
-- Site B: R-SiteB, SW-SiteB, PC-B1 and PC-B2.
+```bash
+git clone https://github.com/canarpedro6-a11y/conectpyme
+cd conectpyme
+cp .env.example .env
+python3 -c "import secrets;print(secrets.token_hex(24))"   # pegar en AUTH_SERVICE_KEY
+python3 -c "import secrets;print(secrets.token_hex(32))"   # pegar en MESSAGES_KEY
+```
 
-The prototype uses the IPv4 address block 10.10.0.0/16 and VLSM subnetting.
+Terminal 1, autenticación:
 
-**Implemented components:**
-- Router and switch basic configuration.
-- IPv4 addressing using VLSM.
-- DHCP configuration for both user networks.
-- Temporary static routing between the two sites.
-- SSH for secure device administration.
-- Initial connectivity tests between network devices and sites.
+```bash
+cd auth-service
+python3 -m pip install -r requirements.txt
+python3 crear_usuarios_prueba.py        # solo la primera vez; pide la contraseña de prueba
+python3 -m uvicorn main:app --port 9000 --env-file ../.env
+```
 
-**Pending components:**
-- VLAN configuration and 802.1Q trunks.
-- Router-on-a-Stick.
-- EtherChannel and RSTP.
-- OSPF dynamic routing.
-- NAT and firewall configuration.
-- Migration to OpenWrt.
+Terminal 2, servidor:
 
-### 7. IPv4 Addressing Plan
+```bash
+cd app-go
+go run ./cmd/server
+```
 
-The network uses the 10.10.0.0/16 address block.
+Anote la IP del equipo (`ipconfig` en Windows, `ip a` en Linux) y permita el puerto 8080 en el firewall.
 
-| Network | Network Address | Prefix |
+### Equipo cliente
+
+```bash
+git clone https://github.com/canarpedro6-a11y/conectpyme
+cd conectpyme
+cp .env.example .env     # solo hace falta SERVER_URL=http://IP_DEL_SERVIDOR:8080
+cd app-go
+go run ./cmd/client
+```
+
+### Con HTTPS/TLS (RNF-06)
+
+1. En el servidor: `cd app-go` y `go run ./cmd/gencert IP_DEL_SERVIDOR 127.0.0.1`.
+2. En su `.env`: `TLS_CERT=cert.pem`, `TLS_KEY=key.pem`, `AUTH_CA_FILE=cert.pem`, `AUTH_URL=https://127.0.0.1:9000`.
+3. Arrancar FastAPI agregando `--ssl-keyfile ../app-go/key.pem --ssl-certfile ../app-go/cert.pem`.
+4. Copiar solo `cert.pem` a la carpeta `app-go` del cliente y definir `SERVER_URL=https://IP_DEL_SERVIDOR:8080` y `SERVER_CA_FILE=cert.pem`.
+
+El certificado es autofirmado y sirve para pruebas; en producción se usa uno emitido por una autoridad certificadora.
+
+## Variables de entorno
+
+Se leen del entorno o del archivo `.env` de la raíz (las del entorno tienen prioridad).
+
+| Variable | Usa | Para qué |
 |---|---|---|
-| Site A Users | 10.10.0.0 | /25 |
-| Site B Users | 10.10.0.128 | /25 |
-| Site A Servers | 10.10.1.0 | /26 |
-| Site B Servers | 10.10.1.64 | /26 |
-| Site A Management | 10.10.1.128 | /27 |
-| Site B Management | 10.10.1.160 | /27 |
-| Router-to-Router Link | 10.10.1.192 | /30 |
+| `AUTH_SERVICE_KEY` | Servidor, FastAPI | Secreto compartido (obligatoria) |
+| `MESSAGES_KEY` | Servidor | Clave AES-256 en hexadecimal (obligatoria). Si se pierde, no se recuperan los datos |
+| `AUTH_URL` | Servidor | Dirección de FastAPI (obligatoria) |
+| `LISTEN_ADDR` | Servidor | Dirección y puerto donde escucha (obligatoria) |
+| `SERVER_URL` | Cliente | Dirección del servidor (obligatoria) |
+| `DATA_FILE`, `BACKUP_DIR` | Servidor | Archivo de datos y carpeta de respaldos |
+| `RATE_LIMIT_PER_MIN` | Servidor | Solicitudes por IP y minuto (0 = sin límite) |
+| `TLS_CERT`, `TLS_KEY`, `AUTH_CA_FILE`, `SERVER_CA_FILE` | Servidor, cliente | HTTPS/TLS |
+| `AUTH_DB`, `SESSION_TTL_SECONDS`, `MAX_FAILED`, `LOCKOUT_SECONDS` | FastAPI | Base de datos, duración de la sesión y bloqueo por intentos |
 
-The addressing plan reserves additional space for future network expansion.
+## Usuarios de prueba ficticios
 
-### 8. Network Testing
+| Usuario | Rol |
+|---|---|
+| `admin` | administrador |
+| `ana` | empleado |
+| `luis` | empleado |
 
-The Phase 2 prototype includes preliminary tests to evaluate:
+Los crea `auth-service/crear_usuarios_prueba.py` con la contraseña que usted escriba (8 o más caracteres, con letras y números).
 
-- Connectivity between PCs and their gateways.
-- DHCP address assignment.
-- Communication between devices within each site.
-- Connectivity between Site A and Site B.
-- Static routing.
-- SSH remote administration.
+## Estructura de carpetas
 
-OSPF, NAT, firewall and server VLAN tests remain pending.
+```
+app-go/cmd/          server, client y gencert (certificado de prueba)
+app-go/internal/     auth, users, conversations, messages, storage, server, client, config, apperr
+auth-service/        Servicio de autenticación FastAPI
+tests/fase4/         Pruebas del plan de la Fase 3 y medición de disponibilidad
+tests/security/      Pruebas de seguridad
+docs/                Documentos por materia
+network/             Configuraciones de red
+```
 
-Test results and supporting screenshots are documented in the `docs/` directory.
+## Cómo ejecutar las pruebas
 
-### 9. Security Considerations
+```bash
+cd app-go && go test ./...                      # pruebas unitarias y de los cinco casos de autenticación
+cd .. && python3 -m pip install -r auth-service/requirements.txt
+python3 tests/fase4/pruebas_cp.py               # CP-02 a CP-17 y CP-19 a CP-28
+python3 tests/security/run_pruebas.py           # pruebas de seguridad (requiere openssl)
+```
 
-The project includes secure device administration through SSH.
+- **CP-01:** servidor y cliente en dos equipos, siguiendo la sección de instalación.
+- **CP-18:** dejar `python3 tests/fase4/disponibilidad.py http://IP_DEL_SERVIDOR:8080` funcionando 7 días.
 
-Sensitive credentials must not be published in the repository. Passwords in configuration files and documentation must be replaced with `<redacted>`.
+## Licencia
 
-Private RSA keys and real authentication credentials must never be uploaded.
+MIT (ver [`LICENSE`](LICENSE)).
 
-### 10. Documentation and Deliverables
+## Créditos
 
-The `docs/` directory contains the project documentation:
+- **Go:** solo la biblioteca estándar.
+- **Python:** FastAPI, Uvicorn, Pydantic, argon2-cffi, python-dotenv y HTTPX (pruebas), cada una con su licencia.
+- **Uso de IA:** Claude (Anthropic) generó código del servidor, el cliente, el servicio de autenticación, las pruebas, este README y la lista de cambios. ChatGPT se usó como apoyo para organizar y redactar los documentos de fases anteriores.
 
-- **Informe_Fase2.pdf:** Phase 2 progress report.
-- **tabla_direccionamiento.md:** IPv4 addressing and VLSM information.
-- **matriz_pruebas.md:** Network testing procedures and results.
-- **evidencias/:** Screenshots supporting network implementation and testing.
+## Autores
 
-The `network/` directory contains Packet Tracer files, device configurations, diagrams and addressing resources.
+José Vaca, Pedro Cañar y Dehivid Salgado.
 
-### 11. Project Repository
-
-GitHub Repository:
-
-https://github.com/T1JOSEPH/proyecto_integrador_redes
-
-This repository stores the project files, technical documentation, network configurations and development progress.
-
-## 12. Current Scope
-
-The project is being developed progressively through different phases.
-
-Phase 1 established the project context and planning.
-
-Phase 2 develops the IPv4 network prototype in Cisco Packet Tracer, including VLSM, DHCP, static routing and SSH.
-
-Future phases will focus on dynamic routing with OSPF, VLAN implementation, network security, the enterprise chat application in Go, and the FastAPI authentication service.
-
-## 13. References
-
-- Moy, J. (1998). *OSPF version 2 (RFC 2328).* RFC Editor. https://doi.org/10.17487/RFC2328
-- OpenWrt Project. (n.d.). *OpenWrt documentation.* https://openwrt.org/docs/start
+**Aporte de cada uno:** POR COMPLETAR antes de entregar.

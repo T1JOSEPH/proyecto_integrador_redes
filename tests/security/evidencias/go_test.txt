@@ -1,0 +1,18 @@
+=== RUN   TestSoloParticipantesAccedenC05
+--- PASS: TestSoloParticipantesAccedenC05 (0.00s)
+=== RUN   TestDestinatarioInvalido
+--- PASS: TestDestinatarioInvalido (0.00s)
+PASS
+ok  	conectapyme/internal/conversations	0.005s
+=== RUN   TestMensajeVacioRechazado
+--- PASS: TestMensajeVacioRechazado (0.00s)
+PASS
+ok  	conectapyme/internal/messages	(cached)
+=== RUN   TestCifradoNoGuardaTextoPlanoYRecupera
+--- PASS: TestCifradoNoGuardaTextoPlanoYRecupera (0.00s)
+=== RUN   TestClaveIncorrectaFalla
+--- PASS: TestClaveIncorrectaFalla (0.00s)
+=== RUN   TestRespaldoCifradoYRestringido
+--- PASS: TestRespaldoCifradoYRestringido (0.00s)
+PASS
+ok  	conectapyme/internal/storage	0.005s

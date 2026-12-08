@@ -1,0 +1,148 @@
+classDiagram
+direction TB
+class Cliente {
+  -servidorURL string
+  -token string
+  -usuario string
+  -rol string
+  +ConectarServidor() error
+  +EnviarSolicitud(metodo, ruta, cuerpo, destino) error
+  +MostrarRespuesta(texto) error
+  +Ejecutar() error
+  +CerrarCliente() error
+}
+class Servidor {
+  -op Opciones
+  -router ServeMux
+  +IniciarServidor() error
+  +AceptarConexion(listener) error
+  +ProcesarSolicitud(w, r)
+  +VerificarAcceso(roles, manejador) HandlerFunc
+}
+class AuthProvider {
+  <<interface>>
+  +IniciarSesion(ctx, usuario, password) (Sesion, error)
+  +ValidarSesion(ctx, token) (Sesion, error)
+  +CerrarSesion(ctx, token) error
+}
+class ServicioAutenticacion {
+  -apiURL string
+  -claveServicio string
+  -clienteHTTP HTTPClient
+  +ListarCuentas(ctx) ([]Cuenta, error)
+  +CrearCuenta(ctx, id, password, rol) error
+  +ModificarCuenta(ctx, id, rol, password) error
+  +DesactivarCuenta(ctx, id) error
+}
+class Sesion {
+  +Token string
+  +UsuarioID string
+  +Rol string
+  +Expiracion time
+  +EstaVigente() bool
+}
+class ServicioCuentas {
+  <<interface>>
+  +ListarCuentas(ctx) ([]Cuenta, error)
+  +CrearCuenta(ctx, id, password, rol) error
+  +ModificarCuenta(ctx, id, rol, password) error
+  +DesactivarCuenta(ctx, id) error
+}
+class Usuario {
+  +ID string
+  +Nombre string
+  +Correo string
+  +Rol string
+  +Activo bool
+  +ValidarDatos() error
+}
+class GestorUsuarios {
+  -repo UsuarioRepository
+  -cuentas ServicioCuentas
+  +ConsultarUsuarios(ctx) ([]Usuario, error)
+  +Obtener(ctx, id) (Usuario, error)
+  +RegistrarUsuario(ctx, usuario, password) error
+  +ModificarUsuario(ctx, id, cambios) error
+  +DesactivarUsuario(ctx, adminID, id) error
+}
+class UsuarioRepository {
+  <<interface>>
+  +Crear(usuario) error
+  +Obtener(id) (Usuario, error)
+  +Listar() ([]Usuario, error)
+  +Actualizar(usuario) error
+  +Desactivar(id) error
+}
+class Conversacion {
+  +ID string
+  +Participantes []string
+  +FechaCreacion time
+  +AgregarParticipante(id) error
+  +Participa(id) bool
+}
+class GestorConversaciones {
+  -conversaciones ConversacionRepository
+  -mensajes MensajeRepository
+  -usuarios Directorio
+  +CrearConversacion(ctx, usuarioID, destinatario) (Conversacion, bool, error)
+  +EnviarMensaje(ctx, usuarioID, conversacionID, contenido) (Mensaje, error)
+  +RecibirMensajes(usuarioID, conversacionID) ([]Mensaje, error)
+  +ConsultarConversaciones(usuarioID) ([]Conversacion, error)
+  +GuardarMensaje(mensaje) error
+}
+class Directorio {
+  <<interface>>
+  +Obtener(ctx, id) (Usuario, error)
+}
+class ConversacionRepository {
+  <<interface>>
+  +Crear(conversacion) error
+  +Obtener(id) (Conversacion, error)
+  +ListarPorUsuario(usuarioID) ([]Conversacion, error)
+}
+class Mensaje {
+  +ID string
+  +ConversacionID string
+  +EmisorID string
+  +Contenido string
+  +Fecha time
+  +ValidarContenido() error
+}
+class MensajeRepository {
+  <<interface>>
+  +Guardar(mensaje) error
+  +ListarPorConversacion(id) ([]Mensaje, error)
+}
+class Almacen {
+  -cifrado Cifrado
+  +Usuarios() UsuarioRepository
+  +Conversaciones() ConversacionRepository
+  +Mensajes() MensajeRepository
+  +Respaldar(dir) (string, error)
+}
+class Cifrado {
+  +Ruta string
+  +Guardar(valor) error
+  +Cargar(valor) error
+  +Respaldar(dir) (string, error)
+}
+Cliente ..> Servidor : HTTP o HTTPS
+Servidor --> AuthProvider
+Servidor --> GestorUsuarios
+Servidor --> GestorConversaciones
+ServicioAutenticacion ..|> AuthProvider
+ServicioAutenticacion ..|> ServicioCuentas
+ServicioAutenticacion --> Sesion
+GestorUsuarios --> UsuarioRepository
+GestorUsuarios --> ServicioCuentas
+GestorUsuarios --> Usuario
+GestorUsuarios ..|> Directorio
+GestorConversaciones --> ConversacionRepository
+GestorConversaciones --> MensajeRepository
+GestorConversaciones --> Directorio
+GestorConversaciones --> Conversacion
+GestorConversaciones --> Mensaje
+Almacen ..> UsuarioRepository : implementa
+Almacen ..> ConversacionRepository : implementa
+Almacen ..> MensajeRepository : implementa
+Almacen --> Cifrado

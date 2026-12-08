@@ -1,0 +1,186 @@
+[
+ {
+  "id": "PS-01",
+  "req": "RF-SEC-01 / C-01",
+  "accion": "Iniciar sesión con usuario y contraseña correctos",
+  "esperado": "HTTP 200 y se emite una sesión",
+  "obtenido": "HTTP 200 -> {\"token\": \"<token-redactado>\", \"rol\": \"empleado\", \"expira_en\": 1800}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-02",
+  "req": "RF-SEC-01 / C-01",
+  "accion": "Iniciar sesión con contraseña incorrecta",
+  "esperado": "HTTP 401, sin sesión",
+  "obtenido": "HTTP 401 -> {\"detail\": \"Credenciales no válidas\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-03",
+  "req": "RF-SEC-02 / C-02",
+  "accion": "Empleado intenta registrar un usuario nuevo",
+  "esperado": "HTTP 403, operación denegada",
+  "obtenido": "HTTP 403 -> {\"error\": \"No tiene permisos para realizar esta operación\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-04",
+  "req": "RF-SEC-02 / C-02",
+  "accion": "Administrador registra un usuario nuevo",
+  "esperado": "HTTP 201, operación permitida",
+  "obtenido": "HTTP 201 -> {\"usuario\": \"nuevo\", \"rol\": \"empleado\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-05",
+  "req": "RF-SEC-03 / C-03",
+  "accion": "Revisar cómo se almacenan las contraseñas en la base de datos",
+  "esperado": "Solo valores Argon2id, nunca texto plano",
+  "obtenido": "BD (SELECT usuario, password_hash): admin: $argon2id$v=19$m=65536,t=3,p=4$cgVaC/m...; ana: $argon2id$v=19$m=65536,t=3,p=4$RbM7swa...; luis: $argon2id$v=19$m=65536,t=3,p=4$6sOXvRr...; inactivo: $argon2id$v=19$m=65536,t=3,p=4$Ij4wv3K...; bloq: $argon2id$v=19$m=65536,t=3,p=4$PZjqFjN...; temporal: $argon2id$v=19$m=65536,t=3,p=4$F0XjHKz...; nuevo: $argon2id$v=19$m=65536,t=3,p=4$IqelXit.... Todos Argon2id=True; ninguna contraseña en claro=True; hashes distintos (salt único)=True; GET /usuarios no expone hashes=True",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-06",
+  "req": "RF-SEC-04 / C-04",
+  "accion": "Acceder a una función privada sin sesión o con token falso",
+  "esperado": "HTTP 401 en ambos casos",
+  "obtenido": "sin token: HTTP 401 -> {\"error\": \"Debe iniciar sesión\"} | token falso: HTTP 401 -> {\"error\": \"Debe iniciar sesión\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-07",
+  "req": "RF-SEC-05 / C-05",
+  "accion": "Consultar una conversación de la que el usuario no es participante",
+  "esperado": "Participante HTTP 200; ajeno HTTP 403",
+  "obtenido": "participante (ana): HTTP 200; no participante (luis): HTTP 403 -> {\"error\": \"No tiene acceso a esta conversación\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-08",
+  "req": "RF-SEC-07 / C-07",
+  "accion": "Iniciar sesión con una cuenta desactivada (y reutilizar su sesión anterior)",
+  "esperado": "Ingreso rechazado (403) y sesión previa invalidada",
+  "obtenido": "antes de desactivar login=200; desactivar: HTTP 200 -> {\"usuario\": \"inactivo\", \"activo\": false}; login posterior: HTTP 403 -> {\"detail\": \"No fue posible iniciar sesión\"}; sesión previa: HTTP 401",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-09",
+  "req": "Política de contraseñas (complementa RF-SEC-01)",
+  "accion": "Registrar usuario con contraseña débil (12345)",
+  "esperado": "HTTP 422, registro rechazado",
+  "obtenido": "HTTP 422 -> {\"detail\": \"La contraseña debe tener 8+ caracteres con letras y números\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-10",
+  "req": "RF-SEC-02 / C-02 (matriz 4.4)",
+  "accion": "Administrador intenta crear una conversación (restringido en la matriz)",
+  "esperado": "HTTP 403",
+  "obtenido": "HTTP 403 -> {\"error\": \"No tiene permisos para realizar esta operación\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-11",
+  "req": "RF-SEC-04 / C-04",
+  "accion": "Usar una sesión vencida",
+  "esperado": "HTTP 401, solicitar nuevo ingreso",
+  "obtenido": "se forzó el vencimiento de la sesión en la BD de prueba; HTTP 401 -> {\"error\": \"Debe iniciar sesión\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-12",
+  "req": "RF-SEC-01, RF-SEC-04, RF-SEC-05 / C-01, C-04, C-05 (flujo permitido)",
+  "accion": "Empleado con sesión válida consulta usuarios, crea una conversación y envía un mensaje que su destinatario recibe",
+  "esperado": "Todas las operaciones permitidas (200/201) y el mensaje llega al destinatario",
+  "obtenido": "consultar usuarios: HTTP 200 (7 cuentas); crear conversación: HTTP 201; enviar mensaje: HTTP 201; el destinatario (luis) lee la conversación: HTTP 200 con 1 mensaje(s)",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-13",
+  "req": "RF-SEC-04 / C-04 (CU-10)",
+  "accion": "Cerrar sesión y volver a usar el mismo token",
+  "esperado": "Antes 200; después del cierre HTTP 401",
+  "obtenido": "con sesión: HTTP 200; cerrar sesión: HTTP 200; reutilizar el mismo token: HTTP 401 -> {\"error\": \"Debe iniciar sesión\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-14",
+  "req": "Validación de entradas / consultas parametrizadas (complementa RF-SEC-01)",
+  "accion": "Intentar inyección SQL (' OR '1'='1) en el inicio de sesión",
+  "esperado": "HTTP 401, sin errores internos y sin acceso",
+  "obtenido": "usuario y clave con \"' OR '1'='1\": HTTP 401 -> {\"detail\": \"Credenciales no válidas\"}; sin errores internos visibles=True; un login legítimo posterior funciona (HTTP 200)",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-15",
+  "req": "Límite de tamaño de solicitud (medida complementaria)",
+  "accion": "Enviar una solicitud de login de 20 KB",
+  "esperado": "La solicitud se rechaza (HTTP 4xx)",
+  "obtenido": "cuerpo de 20 KB (límite 4 KB): HTTP 422 -> {\"detail\": [{\"type\": \"json_invalid\", \"loc\": [\"body\", 28], \"msg\": \"JSON decode error\", \"input\": {}, \"ctx\": {\"error\": \"Unterminate",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-16",
+  "req": "Disponibilidad de FastAPI (Prog. Fase 3, CP-28)",
+  "accion": "Iniciar sesión con el servicio FastAPI detenido",
+  "esperado": "HTTP 503, no se permite el ingreso (falla cerrada)",
+  "obtenido": "HTTP 503 -> {\"error\": \"Servicio de autenticación no disponible\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-17",
+  "req": "Protección de secretos de configuración (complementa C-03)",
+  "accion": "Iniciar FastAPI y el servidor Go sin la variable AUTH_SERVICE_KEY",
+  "esperado": "Ninguno de los dos inicia",
+  "obtenido": "FastAPI sin secreto: código de salida 1 (\"RuntimeError: Falta AUTH_SERVICE_KEY: el servicio no inicia sin secretos\"); servidor Go sin secreto: código de salida 1 (\"Falta AUTH_SERVICE_KEY: el servidor no inicia sin secretos\")",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-18",
+  "req": "RF-SEC-06 / C-06 (HTTPS/TLS)",
+  "accion": "Verificar que el tráfico exige TLS 1.2+, rechaza HTTP plano y que Go valida el certificado de FastAPI",
+  "esperado": "TLS 1.2/1.3 activo; HTTP plano y TLS antiguo rechazados; certificado no confiable = 503",
+  "obtenido": "conexión verificada con el certificado de prueba: TLSv1.3, cifrado TLS_AES_128_GCM_SHA256; cliente limitado a TLS 1.0/1.1 rechazado=True; petición HTTP sin cifrar al puerto 8080: HTTP 400; Go sin confiar en la CA de FastAPI -> login HTTP 503 -> {\"error\": \"Servicio de autenticación no disponible\"}",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-19",
+  "req": "RF-SEC-01 / C-01 (bloqueo por intentos fallidos)",
+  "accion": "Fallar 5 veces el inicio de sesión de una cuenta y volver a intentar con la contraseña correcta",
+  "esperado": "Intentos 1-5 HTTP 401; el 6.º HTTP 429 aunque la clave sea correcta; tras el tiempo de bloqueo se permite el acceso",
+  "obtenido": "5 intentos con clave incorrecta: [401, 401, 401, 401, 401]; 6.º con la clave correcta: HTTP 429 -> {\"detail\": \"Demasiados intentos fallidos. Intente de nuevo más tarde\"}; usuario inexistente se comporta igual: [401, 401, 401, 401, 401, 429]; tras vencer el bloqueo, login correcto: HTTP 200",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-20",
+  "req": "RF-SEC-06 / C-08 (cifrado de mensajes en reposo)",
+  "accion": "Guardar un mensaje, inspeccionar el archivo de datos, reiniciar el servidor y arrancar con una clave incorrecta",
+  "esperado": "Archivo sin texto plano (AES-256-GCM); mensaje recuperado tras reiniciar; clave incorrecta impide el arranque",
+  "obtenido": "archivo cifrado (511 bytes) sin el texto del mensaje ni nombres de usuario=True, permisos 0o600; tras reiniciar el servidor el destinatario lee el mensaje: HTTP 200, recuperado=True; arranque con otra clave: código de salida 1 (\"No se pudo cargar el almacén: no se pudo descifrar: clave incorrecta o archivo alterado\")",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-21",
+  "req": "RF-SEC-06 / C-08 (respaldos protegidos) y C-02",
+  "accion": "Crear un respaldo como empleado y como administrador, revisar permisos y restaurarlo",
+  "esperado": "Empleado 403, sin sesión 401, administrador 201; archivo 0600 en carpeta 0700, cifrado y restaurable",
+  "obtenido": "empleado: HTTP 403 -> {\"error\": \"No tiene permisos para realizar esta operación\"}; sin sesión: HTTP 401; administrador: HTTP 201 -> {\"archivo\": \"respaldo-20261122-224635.125.enc\"}; permisos del archivo 0o600 y de la carpeta 0o700; respaldo sin texto plano=True; restauración en un servidor nuevo: conversaciones legibles [2, 3]",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-22",
+  "req": "RNF de disponibilidad / abuso (medida complementaria a C-01)",
+  "accion": "Superar el límite de peticiones por minuto desde una misma IP",
+  "esperado": "Dentro del límite se atiende; después HTTP 429; otra IP no se afecta",
+  "obtenido": "límite configurado: 5 por minuto y por IP. 8 peticiones desde 127.0.0.1 -> [401, 401, 401, 401, 401, 429, 429, 429]; una IP distinta (127.0.0.2) sigue atendida: HTTP 401",
+  "estado": "Aprobada"
+ },
+ {
+  "id": "PS-23",
+  "req": "RF-SEC-02 / C-02 y C-03 (modificar usuario)",
+  "accion": "Modificar la contraseña de un usuario como empleado (denegado) y como administrador",
+  "esperado": "Empleado 403; débil 422; admin 200 y las sesiones previas dejan de valer",
+  "obtenido": "empleado intenta modificar: HTTP 403; contraseña débil: HTTP 422; administrador cambia la contraseña: HTTP 200; sesión anterior: HTTP 401; clave anterior: HTTP 401; clave nueva: HTTP 200",
+  "estado": "Aprobada"
+ }
+]
