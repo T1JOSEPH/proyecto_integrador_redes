@@ -3,6 +3,27 @@
 Chat empresarial para los trabajadores de una pyme. Proyecto Integrador de la Universidad Internacional del Ecuador (UIDE):
 Programación Orientada a Objetos, Fundamentos de Seguridad y Redes. **Grupo 4.**
 
+## Interfaz gráfica
+
+[Informe de interfaz y pruebas del grupo 4](docs/Interfaz_POO_Grupo4.pdf)
+
+1. En el equipo servidor complete la sección **Equipo servidor** de este README. Deje FastAPI y el servidor Go en ejecución. Use cuentas ficticias en la red de pruebas.
+2. En otro equipo instale Git, Go 1.24 o superior y un navegador moderno. Ejecute los comandos de **Equipo cliente**. Antes de arrancar, edite el archivo `.env` de la raíz y asigne a `SERVER_URL` la URL del servidor Go con su IP real y puerto. Para HTTPS siga la sección de TLS. No copie secretos del servidor al cliente.
+3. Desde `app-go` compile, pruebe e inicie la interfaz.
+
+```bash
+go build ./...
+go test ./...
+go run ./cmd/gui
+```
+
+Abra [ConectaPyme local](http://127.0.0.1:8090) en ese equipo. Si el puerto está ocupado, defina `GUI_PORT` en el archivo `.env` y abra el puerto indicado. El navegador se conecta al proceso Go local. La barra lateral muestra la IP de salida hacia el servidor y el destino configurado. Use una IP numérica en `SERVER_URL` para las capturas.
+
+Entre como `ana` o `luis` para conversar y como `admin` para gestionar cuentas. Use la contraseña definida al crear los usuarios. Pulse **Recibir mensajes** para actualizar el historial. Tab y Mayús+Tab recorren los controles, las flechas cambian la selección y Enter activa los botones. Pulse **Cerrar sesión** antes de cerrar la ventana. Recargar la página descarta el token local sin revocarlo en FastAPI. Para detener la interfaz use Ctrl+C.
+
+La consola sigue disponible con `go run ./cmd/client`. La interfaz se sirve desde `cmd/gui` e `internal/gui` con HTML, CSS y JavaScript integrados en el binario. No requiere Node.js ni instalar librerías gráficas.
+
+
 ## Fase 4
 
 Documento de la entrega: [`docs/Fase4_POO_Grupo4.pdf`](docs/Fase4_POO_Grupo4.pdf) ·
@@ -11,7 +32,7 @@ Cambios respecto al diseño: [`docs/programacion/fase4_cambios.md`](docs/program
 ## Descripción y arquitectura
 
 ```
-Cliente Go (consola)  --HTTP/HTTPS-->  Servidor Go  --HTTP/HTTPS-->  FastAPI (autenticación, SQLite)
+Cliente Go (web o consola)  --HTTP/HTTPS-->  Servidor Go  --HTTP/HTTPS-->  FastAPI (autenticación, SQLite)
                                            |
                                            v
                           Archivo cifrado (usuarios, conversaciones, mensajes)
@@ -66,7 +87,7 @@ git clone https://github.com/T1JOSEPH/proyecto_integrador_redes
 cd proyecto_integrador_redes
 cp .env.example .env     # solo hace falta SERVER_URL=http://IP_DEL_SERVIDOR:8080
 cd app-go
-go run ./cmd/client
+go run ./cmd/gui
 ```
 
 ### Con HTTPS/TLS (RNF-06)
@@ -134,9 +155,9 @@ MIT (ver [`LICENSE`](LICENSE)).
 
 ## Créditos
 
-- **Go:** solo la biblioteca estándar.
+- **Go:** biblioteca estándar, incluidos embed, net/http e io/fs para la interfaz. HTML, CSS y JavaScript nativos.
 - **Python:** FastAPI, Uvicorn, Pydantic, argon2-cffi, python-dotenv y HTTPX (pruebas), cada una con su licencia.
-- **Uso de IA:** el proyecto se desarrolló en conjunto con Claude (Anthropic) como asistente. Claude generó código del servidor, el cliente, el servicio de autenticación, las pruebas, este README y la lista de cambios. ChatGPT se usó como apoyo en documentos de fases anteriores.
+- **Uso de IA:** el proyecto se desarrolló en conjunto con Claude (Anthropic) como asistente. Claude generó código del servidor, el cliente, el servicio de autenticación, las pruebas, este README y la lista de cambios. ChatGPT apoyó documentos anteriores y Codex asistió en la interfaz, las pruebas y el informe.
 
 ## Autores
 

@@ -152,3 +152,9 @@ func (c *Cliente) preguntarClave(etiqueta string) (string, error) {
 	}()
 	return c.preguntar(etiqueta)
 }
+
+// ConSesion comparte el transporte, pero aísla las credenciales de cada petición.
+func (c Cliente) ConSesion(token string) *Cliente {
+	c.token = token
+	return &c
+}

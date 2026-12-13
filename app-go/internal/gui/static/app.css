@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;background:#eff4fa;color:#132942;font:17px/1.5 "Segoe UI",sans-serif;display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+aside{background:linear-gradient(160deg,#112948,#103e52);color:white;display:flex;flex-direction:column;padding:32px 22px}
+header{font-size:23px;font-weight:700}header span{color:#75efcd;font-size:31px}
+aside p,footer{color:#cef2ef;overflow-wrap:anywhere}footer{margin-top:auto;padding-top:30px;font-size:15px}
+nav{display:grid;gap:6px;margin:20px 0}nav button{background:transparent;text-align:left;font-weight:500}
+nav [aria-current],nav button:hover{background:#c1faeb;color:#073d40}
+main{padding:clamp(24px,6vw,88px);max-width:980px;width:100%;min-width:0}
+small{font-weight:750;color:#10635d;letter-spacing:2px}h1{margin:6px 0 22px;line-height:1.2}
+section{background:white;border:1px solid #d7e2ed;border-radius:20px;padding:clamp(18px,3vw,42px);box-shadow:0 12px 38px #162d4910}
+form{display:grid;gap:15px}p{margin:8px 0 15px}label{font-weight:600;display:block}
+input,select,textarea,button{font:inherit;border-radius:9px;padding:11px 14px}
+input,select,textarea{display:block;margin-top:5px;width:100%;border:1px solid #6f8297;background:white;color:inherit}
+textarea{min-height:110px;resize:vertical}
+button{border:0;cursor:pointer;background:#075c62;color:white;font-weight:650}
+button:hover{background:#093c47}button:disabled{opacity:.65}
+:focus-visible,.skip:focus{outline:4px solid #c35a00;outline-offset:3px;box-shadow:0 0 0 3px white}
+h1:focus{outline:none;box-shadow:none}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:white}
+#aviso:not(:empty){padding:14px;margin-bottom:16px;border-radius:10px;background:#d7f6ea;color:#084937}
+#aviso.error:not(:empty){background:#ffe5df;color:#872112}
+article{padding:16px 0;border-bottom:1px solid #dae4ee;overflow-wrap:anywhere}article:last-child{border:0}
+article button{margin:6px 8px 0 0}article p{white-space:pre-wrap;margin:4px 0}
+.burbuja{background:#edf3fa;border:0;border-radius:14px;margin:12px 0;max-width:85%;width:fit-content;padding:12px 18px}
+.propio{margin-left:auto;background:#ccf5ea}time{display:block;font-size:14px;color:#394d61}
+@media(max-width:760px){body{display:block}aside{padding:16px}nav{display:flex;flex-wrap:wrap;margin:0}nav button{padding:8px}footer{padding-top:12px}main{padding:20px}h1{font-size:28px}}
+#equipo{white-space:pre-line}
