@@ -109,7 +109,7 @@ async function abrir(p,id){
    return;
  }
  pantalla(p);
- const usuario=["usuario","Usuario"], clave=["password","Contraseña"];
+ const usuario=["usuario","Usuario"], clave=["password","Contraseña","password"];
  if(p==="login"){
    formulario([usuario,clave],async datos=>{
      sesion=await api("login",datos);
